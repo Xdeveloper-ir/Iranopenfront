@@ -14,8 +14,8 @@ jobs:
   online:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Online env
         run: |
@@ -30,7 +30,7 @@ jobs:
         env: { GAME_ENV: prod, GIT_COMMIT: "${{ github.sha }}", TURNSTILE_SITE_KEY: 1x00000000000000000000AA }
         run: npx tsx scripts/render-static.ts
       # Online build is tiny: maps are fetched on demand, only the one being played.
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: static }
   deploy-online:
     needs: online
@@ -38,12 +38,12 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - id: d
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
   offline:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Offline env
         run: |
