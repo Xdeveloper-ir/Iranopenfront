@@ -1,0 +1,149 @@
+import { assetUrl } from "@openfront/shared/AssetUrls";
+import { LitElement, html, nothing } from "lit";
+import { customElement, state } from "lit/decorators.js";
+import {
+  composeVersionDisplay,
+  desktopVersion,
+  isSteamShell,
+} from "../DesktopShell";
+import { translateText } from "../Translate";
+import { currentGameVersion } from "../GameVersion";
+
+@customElement("page-footer")
+export class Footer extends LitElement {
+  // Per instance, not at module scope: currentGameVersion reads
+  // BOOTSTRAP_CONFIG, which the server injects into the page and which is not
+  // guaranteed to exist at the moment this module is first imported.
+  private readonly gameVersion = currentGameVersion();
+
+  // Starts as the game version alone and gains the shell version once the
+  // bridge answers, so the line is never blank while that call is in flight.
+  @state() private versionLabel = this.gameVersion;
+  @state() private aboutOpen = false;
+
+  createRenderRoot() {
+    return this;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // desktopVersion() resolves null off the desktop shell and on its own
+    // timeout, so this can only ever leave the label as-is or extend it.
+    void desktopVersion().then((shellVersion) => {
+      this.versionLabel = composeVersionDisplay(this.gameVersion, shellVersion);
+    });
+  }
+
+  render() {
+    // Scaled to 3/4 on compact screens (styles.css), like the nav bar, from sm
+    // up so phones keep their full-size footer.
+    return html`
+      <footer
+        class="[.in-game_&]:hidden bg-zinc-900/90 backdrop-blur-md flex flex-col items-center justify-center gap-1 pt-1 pb-3 text-white/50 w-full border-t border-white/10 shrink-0 relative z-50 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:gap-0 sm:compact:[zoom:0.75]"
+      >
+        <!-- Icons and legal links stay centred on the bar; on desktop they
+             share it with the Steam promo, which gets its own grid column so
+             the two can never overlap however wide a translation runs. -->
+        <div
+          class="flex w-full flex-col items-center gap-1 lg:col-start-2 lg:w-auto"
+        >
+          <div
+            class="flex items-center justify-center gap-4 lg:gap-6 pt-2 w-full relative"
+          >
+            <a
+              href="https://github.com/openfrontio/OpenFrontIO"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="opacity-60 hover:opacity-100 hover:scale-110 transition-all"
+            >
+              <img
+                src=${assetUrl("icons/github-mark-white.svg")}
+                data-i18n-alt="main.github"
+                class="h-6 w-6 lg:h-7 lg:w-7 object-contain pointer-events-none"
+                draggable="false"
+              />
+            </a>
+          </div>
+          <!-- Steam build only. The nav bar shows the game version alone so it
+               reads the same across web and Steam; the full string, shell
+               version included, lives down here where a player can quote it
+               in a bug report. -->
+          ${
+            isSteamShell()
+              ? html`<div
+                  class="footer-version text-xs mt-1 lg:mt-2 text-center px-4"
+                >
+                  ${this.versionLabel}
+                </div>`
+              : nothing
+          }
+          <div
+            class="text-xs mt-1 lg:mt-2 flex items-center justify-center gap-4 px-4"
+          >
+            <a
+              href="/terms-of-service.html"
+              data-i18n="main.terms_of_service"
+              target="_blank"
+              class="hover:text-white transition-colors"
+            ></a>
+            <button
+              class="hover:text-white transition-colors underline"
+              @click=${() => (this.aboutOpen = true)}
+            >
+              ${translateText("about.title")}
+            </button>
+            <span data-i18n="main.copyright"></span>
+            <a
+              href="/privacy-policy.html"
+              data-i18n="main.privacy_policy"
+              target="_blank"
+              class="hover:text-white transition-colors"
+            ></a>
+          </div>
+        </div>
+
+
+        <!-- Single instance: translateText() resolves the active language via
+             document.querySelector("lang-selector"), so a second one would
+             shadow it. -->
+        <lang-selector
+          class="absolute right-4 top-3 lg:top-1/2 lg:-translate-y-1/2"
+        ></lang-selector>
+      </footer>
+      ${this.aboutOpen
+        ? html`<div
+            class="fixed inset-0 z-[9999] bg-black/70 flex items-center justify-center p-4"
+            @click=${() => (this.aboutOpen = false)}
+          >
+            <div
+              dir="rtl"
+              class="max-w-lg w-full max-h-[85vh] overflow-auto rounded-2xl border border-cyan-400/60 bg-zinc-900 p-5 text-white text-sm leading-8"
+              @click=${(e: Event) => e.stopPropagation()}
+            >
+              <h2 class="text-xl font-bold text-cyan-300 mb-2">
+                ${translateText("about.title")}
+              </h2>
+              <p>${translateText("about.body1")}</p>
+              <p class="mt-2">${translateText("about.body2")}</p>
+              <p class="mt-2 text-white/70 text-xs">
+                ${translateText("about.body3")}
+                <a
+                  class="underline text-cyan-300"
+                  href="https://github.com/openfrontio/OpenFrontIO"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >github.com/openfrontio/OpenFrontIO</a
+                >
+              </p>
+              <button
+                class="mt-4 w-full rounded-lg bg-blue-600 py-2 font-bold"
+                @click=${() => (this.aboutOpen = false)}
+              >
+                ${translateText("about.close")}
+              </button>
+            </div>
+          </div>`
+        : nothing}
+    `;
+  }
+}
