@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import type {
   NewsItem,
   StorePlacement,
@@ -326,6 +327,7 @@ async function requestUserMe(onSub?: (sub: string) => void): Promise<{
 let __userMeSub: string | undefined;
 
 export async function getUserMe(): Promise<UserMeResponse | false> {
+  if (OFFLINE) return false;
   // Cached for a session that isn't the current one any more (a silent
   // refresh into another account): that account's profile, not this one's.
   // No session for now (a refresh that failed) isn't another account: the
@@ -394,6 +396,7 @@ export function invalidateUserMe() {
  * this answers, so a failed request can never stand in for a good profile.
  */
 export async function fetchUserMeUncached(): Promise<UserMeResponse | false> {
+  if (OFFLINE) return false;
   return (await requestUserMe()).profile;
 }
 

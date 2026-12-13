@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import {
   AllPlayersStats,
   ClientID,
@@ -365,6 +366,7 @@ export class LocalServer {
     record: PartialGameRecord,
     unloading: boolean,
   ): Promise<void> {
+    if (OFFLINE) return;
     this.archiveInFlight = true;
     try {
       const authHeader = await getAuthHeader();

@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import type {
   ExceptionEvent,
   Faro,
@@ -72,6 +73,7 @@ const BUNDLE_DIR = new URL(".", import.meta.url).href;
 let faroPromise: Promise<Faro | null> | null = null;
 
 export function initTelemetry(): Promise<Faro | null> {
+  if (OFFLINE) return Promise.resolve(null);
   if (faroPromise !== null) return faroPromise;
   // Telemetry must never take the page down: a shell with no
   // BOOTSTRAP_CONFIG at all (a bare test DOM, say) just runs without it.

@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import type {
   StoreOpenSource,
   StorePlacement,
@@ -82,6 +83,7 @@ function clientVersion(): string {
 // pagehide. Not sendBeacon: it can't send the token that says whose events
 // these are. Nothing about the body or player is logged.
 export async function sendEvents(body: EventsBody): Promise<SendResult> {
+  if (OFFLINE) return "drop";
   try {
     // Read the cached token synchronously: analytics never triggers a refresh,
     // and fetch must be issued in this tick so it survives pagehide.

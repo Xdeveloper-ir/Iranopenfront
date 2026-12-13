@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import { TokenPayload, TokenPayloadSchema } from "@openfront/shared/ApiSchemas";
 import { base64urlToUuid } from "@openfront/shared/Base64";
 import { decodeJwt } from "jose";
@@ -671,6 +672,7 @@ export function currentSessionSub(): string | null {
 export async function userAuth(
   shouldRefresh: boolean = true,
 ): Promise<UserAuth> {
+  if (OFFLINE) return false;
   try {
     const jwt = __jwt;
     if (!jwt) {
@@ -762,6 +764,7 @@ function settlePendingSession(): void {
 }
 
 async function refreshJwt(): Promise<void> {
+  if (OFFLINE) return;
   if (__refreshPromise) {
     return __refreshPromise;
   }

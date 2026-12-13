@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import { GameID } from "@openfront/engine-api/Schemas";
 import { ClientEnv } from "./ClientEnv";
 import { clientPlatform } from "./ClientPlatform";
@@ -22,6 +23,7 @@ export const SINGLEPLAYER_HEARTBEAT_INTERVAL_MS = 60_000;
  * Returns a function that stops the heartbeat.
  */
 export function startSingleplayerHeartbeat(gameID: GameID): () => void {
+  if (OFFLINE) return () => {};
   const beat = () => {
     try {
       const url = `${ClientEnv.gameHttpBase(gameID)}/${ClientEnv.gameWorkerPath(gameID)}/api/singleplayer/${gameID}/heartbeat`;

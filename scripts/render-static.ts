@@ -11,6 +11,7 @@ if (process.env.OFFLINE !== "1") {
   html = html.replace(/<!--OFFLINE-ONLY-->[\s\S]*?<!--\/OFFLINE-ONLY-->/g, "");
 } else {
   html = html.replace(/<!--\/?OFFLINE-ONLY-->/g, "");
+  html = html.split("https://openfront.io/").join("/");
 }
 await fs.writeFile(out, html);
 await fs.copyFile(out, path.join(process.cwd(), "static", "404.html"));

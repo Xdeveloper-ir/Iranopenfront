@@ -517,6 +517,7 @@ export default defineConfig(({ mode }) => {
     ],
 
     define: {
+      "process.env.OFFLINE_BUILD": JSON.stringify(process.env.OFFLINE ?? ""),
       __ASSET_MANIFEST__: JSON.stringify(assetManifest),
       __LANG_COVERAGE__: JSON.stringify(
         langCoverage(path.join(resourcesDir, "lang")),

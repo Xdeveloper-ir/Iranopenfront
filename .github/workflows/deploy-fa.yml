@@ -47,6 +47,7 @@ jobs:
         with: { node-version: 24 }
       - name: Offline env
         run: |
+          echo "OFFLINE=1" >> $GITHUB_ENV
           echo "BASE_PATH=/" >> $GITHUB_ENV
           echo "CDN_BASE=" >> $GITHUB_ENV
           echo "DOMAIN=localhost" >> $GITHUB_ENV

@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import { GameID } from "@openfront/engine-api/Schemas";
 import {
   commitsMatch,
@@ -438,6 +439,7 @@ function fetchOnce(): Promise<ServerList | null> {
  * rather than to a live server.
  */
 export function startServerListPolling(): void {
+  if (OFFLINE) return;
   if (polling) return;
   try {
     if (safeSite() === undefined) return;

@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import {
   giftSubscriptionOf,
   isGrantedSubscription,
@@ -1703,6 +1704,7 @@ function cosmeticsJsonUrl(cohort: string | null): string {
 }
 
 export async function fetchCosmetics(): Promise<Cosmetics | null> {
+  if (OFFLINE) return null;
   if (__cosmetics !== null) {
     return __cosmetics;
   }
