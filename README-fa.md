@@ -7,7 +7,7 @@
 4. Settings ← Pages ← Source = GitHub Actions. بعد در تب Actions ورکفلو «Build and deploy Persian build» را اجرا کن.
 
 ## روش ۲: ساخت و اجرای محلی (نیاز به Node 24)
-    npm ci --ignore-scripts --force
+    npm ci --ignore-scripts --force --engine-strict=false
     mkdir -p proprietary
     npx vite build
     cd static && python3 -m http.server 8080
