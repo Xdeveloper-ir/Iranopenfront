@@ -1,48 +1,68 @@
-name: Build and deploy Persian build to GitHub Pages
+name: Build online (Pages) and offline (Release)
 on:
   workflow_dispatch:
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: build-fa
   cancel-in-progress: true
 jobs:
-  build:
+  online:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Compute site URL
+        with: { node-version: 24 }
+      - name: Online env
         run: |
-          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')
-          REPO="${GITHUB_REPOSITORY#*/}"
+          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z'); REPO="${GITHUB_REPOSITORY#*/}"
           echo "BASE_PATH=/$REPO/" >> $GITHUB_ENV
           echo "CDN_BASE=https://$OWNER.github.io/$REPO" >> $GITHUB_ENV
-          echo "DOMAIN=$OWNER.github.io" >> $GITHUB_ENV
+          echo "DOMAIN=openfront.io" >> $GITHUB_ENV
       - run: mkdir -p proprietary
       - run: npm ci --ignore-scripts --force --engine-strict=false
       - run: npx vite build
-      - name: Render static page
-        env:
-          GAME_ENV: prod
-          GIT_COMMIT: ${{ github.sha }}
-          TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      - name: Render page (online)
+        env: { GAME_ENV: prod, GIT_COMMIT: "${{ github.sha }}", TURNSTILE_SITE_KEY: 1x00000000000000000000AA }
         run: npx tsx scripts/render-static.ts
+      # Online build is tiny: maps are fetched on demand, only the one being played.
       - uses: actions/upload-pages-artifact@v3
-        with:
-          path: static
-  deploy:
-    needs: build
+        with: { path: static }
+  deploy-online:
+    needs: online
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Offline env
+        run: |
+          echo "BASE_PATH=/" >> $GITHUB_ENV
+          echo "CDN_BASE=" >> $GITHUB_ENV
+          echo "DOMAIN=localhost" >> $GITHUB_ENV
+      - run: mkdir -p proprietary
+      - run: npm ci --ignore-scripts --force --engine-strict=false
+      - run: npx vite build
+      - name: Render page (offline)
+        env: { OFFLINE: "1", GAME_ENV: prod, GIT_COMMIT: "${{ github.sha }}", TURNSTILE_SITE_KEY: 1x00000000000000000000AA }
+        run: npx tsx scripts/render-static.ts
+      - name: Pack
+        run: |
+          mkdir -p pack && mv static pack/site && cp offline-pack/* pack/
+          cd pack && zip -9 -qr ../khatt-e-moqaddam-offline.zip . && cd ..
+          ls -la khatt-e-moqaddam-offline.zip
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete offline-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create offline-latest khatt-e-moqaddam-offline.zip --title "نسخه آفلاین" --notes "فایل زیپ را Extract کنید و play.bat را اجرا کنید."

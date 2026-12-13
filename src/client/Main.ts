@@ -227,6 +227,7 @@ import { isReplayShellHost } from "./VersionedReplay";
 
 import "./components/DesktopNavBar";
 import "./components/Footer";
+import "./OfflineMenu";
 import "./components/MainLayout";
 import "./components/MobileNavBar";
 import "./components/PlayPage";

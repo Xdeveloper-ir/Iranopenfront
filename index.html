@@ -1,6 +1,21 @@
 <!doctype html>
 <html lang="en" class="h-full preload" translate="no">
   <head>
+<!--OFFLINE-ONLY--><script>
+/* Minesword Team — حالت آفلاین: هیچ درخواستی به سرور بیرونی ارسال نمی‌شود */
+(function(){
+  var of=window.fetch.bind(window);
+  var blocked=function(u){try{var x=new URL(u,location.href);if(x.origin!==location.origin)return true;return /\/(api|auth|lobbies|public_lobbies|w\d+)(\/|$)/.test(x.pathname)}catch(e){return true}};
+  window.fetch=function(i,o){var u=typeof i==="string"?i:(i&&i.url)||String(i);if(blocked(u))return Promise.resolve(new Response("{}",{status:503,headers:{"content-type":"application/json"}}));return of(i,o)};
+  navigator.sendBeacon=function(){return false};
+  var FW=function(){var o={readyState:3,close:function(){},send:function(){},addEventListener:function(){},removeEventListener:function(){}};setTimeout(function(){try{o.onerror&&o.onerror(new Event("error"));o.onclose&&o.onclose({code:1006})}catch(e){}},0);return o};
+  FW.CONNECTING=0;FW.OPEN=1;FW.CLOSING=2;FW.CLOSED=3;window.WebSocket=FW;
+})();
+</script>
+<style>
+  desktop-nav-bar,mobile-nav-bar,play-page,homepage-promos,page-footer,#mobile-menu-backdrop{display:none!important}
+</style><!--/OFFLINE-ONLY-->
+
     <meta charset="UTF-8" />
     <meta
       name="viewport"
@@ -366,6 +381,7 @@
       <purchase-nudge-modal></purchase-nudge-modal>
 
       <!-- Main container with responsive padding -->
+      <!--OFFLINE-ONLY--><offline-menu></offline-menu><!--/OFFLINE-ONLY-->
       <main-layout class="contents">
         <play-page class="contents"></play-page>
         <matchmaking-modal

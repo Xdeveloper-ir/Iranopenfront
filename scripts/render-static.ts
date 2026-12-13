@@ -5,7 +5,13 @@ import path from "path";
 import { renderHtmlContent } from "../src/server/RenderHtml";
 
 const out = path.join(process.cwd(), "static", "index.html");
-const html = await renderHtmlContent(out, { perServer: false });
+let html = await renderHtmlContent(out, { perServer: false });
+// OFFLINE=1 keeps the network blocker + offline menu; online build strips them.
+if (process.env.OFFLINE !== "1") {
+  html = html.replace(/<!--OFFLINE-ONLY-->[\s\S]*?<!--\/OFFLINE-ONLY-->/g, "");
+} else {
+  html = html.replace(/<!--\/?OFFLINE-ONLY-->/g, "");
+}
 await fs.writeFile(out, html);
 await fs.copyFile(out, path.join(process.cwd(), "static", "404.html"));
 console.log("rendered", out, html.length);
