@@ -18,9 +18,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Compute site URL
+        run: |
+          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')
+          REPO="${GITHUB_REPOSITORY#*/}"
+          echo "BASE_PATH=/$REPO/" >> $GITHUB_ENV
+          echo "CDN_BASE=https://$OWNER.github.io/$REPO" >> $GITHUB_ENV
+          echo "DOMAIN=$OWNER.github.io" >> $GITHUB_ENV
       - run: mkdir -p proprietary
       - run: npm ci --ignore-scripts --force
       - run: npx vite build
+      - name: Render static page
+        env:
+          GAME_ENV: prod
+          GIT_COMMIT: ${{ github.sha }}
+          TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+        run: npx tsx scripts/render-static.ts
       - uses: actions/upload-pages-artifact@v3
         with:
           path: static

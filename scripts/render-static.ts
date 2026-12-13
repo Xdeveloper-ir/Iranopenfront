@@ -1,0 +1,11 @@
+// Renders the EJS app shell (static/index.html) into a plain static page so it can be hosted
+// on GitHub Pages without the game server. Run after `vite build`.
+import fs from "fs/promises";
+import path from "path";
+import { renderHtmlContent } from "../src/server/RenderHtml";
+
+const out = path.join(process.cwd(), "static", "index.html");
+const html = await renderHtmlContent(out, { perServer: false });
+await fs.writeFile(out, html);
+await fs.copyFile(out, path.join(process.cwd(), "static", "404.html"));
+console.log("rendered", out, html.length);
