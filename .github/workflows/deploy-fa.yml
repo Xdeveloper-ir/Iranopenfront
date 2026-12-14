@@ -86,10 +86,11 @@ jobs:
           set -o pipefail
           {
             npm i -g @electron/packager
+            EV=$(npm view electron version); echo "electron $EV"
             cd desktop
             for T in "win32 x64" "win32 ia32" "linux x64"; do
               set -- $T
-              electron-packager . khatt --platform=$1 --arch=$2 --out=../dist --asar=false --overwrite --prune=false --ignore='^/node_modules'
+              electron-packager . khatt --electron-version=$EV --platform=$1 --arch=$2 --out=../dist --asar=false --overwrite --prune=false --ignore='^/node_modules'
             done
             cd ..
             ls dist
@@ -114,7 +115,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> $GITHUB_ENV
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          yes | $SDK/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          $SDK/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null 2>&1 || true
+          ls $SDK/platforms
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.9 }
       - uses: actions/download-artifact@v4
