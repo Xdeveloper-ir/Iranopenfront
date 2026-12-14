@@ -1,6 +1,6 @@
 Unicode true
-!define APPNAME "خط مقدم"
-!define APPDIR "KhattEMoqaddam"
+!define APPNAME "آخرین مرز"
+!define APPDIR "AkharinMarz"
 !ifndef ARCH
   !define ARCH "x64"
 !endif
@@ -17,7 +17,7 @@ ShowInstDetails nevershow
 !define MUI_UNICON "${ICON}"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_RUN "$INSTDIR\khatt.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\akharinmarz.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "اجرای بازی"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -25,11 +25,12 @@ ShowInstDetails nevershow
 !insertmacro MUI_LANGUAGE "Farsi"
 Section "Install"
   SetOutPath "$INSTDIR"
-  File /r "${SRCDIR}\*.*"
+  File /r "${SRCDIR}/*.*"
+  File "/oname=app.ico" "${ICON}"
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\khatt.exe"
+  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\akharinmarz.exe" "" "$INSTDIR\app.ico"
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
-  CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\khatt.exe"
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\akharinmarz.exe" "" "$INSTDIR\app.ico"
   CreateShortcut "$SMPROGRAMS\${APPNAME}\حذف ${APPNAME}.lnk" "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPDIR}" "DisplayName" "${APPNAME}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPDIR}" "Publisher" "Minesword Team"

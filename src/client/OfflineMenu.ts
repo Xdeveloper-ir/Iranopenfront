@@ -1,37 +1,99 @@
+import { assetUrl } from "@openfront/shared/AssetUrls";
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { OFFLINE } from "./Offline";
+import { UserSettings } from "./UserSettings";
 
-// Minesword Team — offline-only Persian main menu. Replaces the online play page.
+// Minesword Team — «آخرین مرز»: منوی اصلی فارسی + پنل تنظیمات (گرافیک چندسطحی، صدا، نمایش)
+
+type Level = { id: string; icon: string; name: string; desc: string; o: Record<string, unknown> };
+const LEVELS: Level[] = [
+  { id: "low", icon: "🔋", name: "اقتصادی", desc: "برای تبلت و سیستم‌های ضعیف. بدون جلوه‌های ویژه و ظاهرهای اضافه؛ سریع‌ترین حالت.",
+    o: { passEnabled: { fx: false, fallout: false }, smallPlayerGlow: { strength: 0 }, cosmetics: { showFrom: "none" } } },
+  { id: "medium", icon: "⚖️", name: "متوسط", desc: "تعادل سرعت و زیبایی. جلوه‌های اصلی روشن، بدون غبار هسته‌ای.",
+    o: { passEnabled: { fx: true, fallout: false }, smallPlayerGlow: { strength: 0.4 }, cosmetics: { showFrom: "self" } } },
+  { id: "high", icon: "✨", name: "بالا", desc: "همه‌ی جلوه‌ها و درخشش قلمروها. پیشنهادی برای دستگاه‌های معمولی.",
+    o: { passEnabled: { fx: true, fallout: true }, smallPlayerGlow: { strength: 0.7 }, cosmetics: { showFrom: "everyone" } } },
+  { id: "ultra", icon: "🚀", name: "فوق‌العاده", desc: "بیشترین زیبایی و درخشش. فقط برای دستگاه‌های قوی.",
+    o: { passEnabled: { fx: true, fallout: true }, smallPlayerGlow: { strength: 1 }, cosmetics: { showFrom: "everyone" } } },
+];
+const LEVEL_KEY = "ui.graphicsLevel";
+const SCALES: [string, number | null][] = [["خودکار", null], ["کوچک", 0.85], ["متوسط", 1], ["بزرگ", 1.2]];
+
 @customElement("offline-menu")
 export class OfflineMenu extends LitElement {
   @state() private visible = true;
-  @state() private about = false;
   @state() private inGame = false;
   @state() private original = false;
+  @state() private panel: "" | "settings" | "about" = "";
+  @state() private tick = 0;
   private mo?: MutationObserver;
+  private us = new UserSettings();
 
   static styles = css`
     :host { position: fixed; inset: 0; z-index: 30000; display: block; pointer-events: none; direction: rtl;
-      font-family: Vazirmatn, Tahoma, "Segoe UI", sans-serif; color: #e6f1ff;
-      overflow: visible; }
-    :host([hidden]) { display: none; }
-    .wrap { pointer-events: auto; position: fixed; inset: 0; overflow: auto; background: radial-gradient(circle at 50% 0%, #0f3a6e 0%, #061226 55%, #02060d 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px 16px; box-sizing: border-box; }
-    h1 { margin: 0; font-size: clamp(40px, 9vw, 84px); color: #00e5ff; text-shadow: 0 0 24px #1e90ff, 0 0 60px #1e90ff66; }
-    .sub { color: #8fb6e0; font-size: clamp(13px, 2.4vw, 17px); margin-top: -8px; text-align: center; }
-    .badge { font-size: 12px; border: 1px solid #1d4f8a; border-radius: 999px; padding: 3px 12px; color: #7fb8ff; background: #0c1a2c99; }
-    .grid { display: grid; gap: 12px; width: min(92vw, 420px); }
-    button { font: inherit; font-size: 18px; font-weight: 700; color: #e6f1ff; background: linear-gradient(180deg, #123c70, #0b2447); border: 1px solid #1d6fc4; border-radius: 14px; padding: 14px 16px; cursor: pointer; transition: transform .1s, box-shadow .15s; }
-    button:hover, button:focus-visible { box-shadow: 0 0 16px #00e5ff88; transform: translateY(-1px); outline: none; }
-    button.main { font-size: 22px; padding: 18px; background: linear-gradient(180deg, #1976e0, #0d4fa8); border-color: #00e5ff; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      font-family: Vazirmatn, Tahoma, "Segoe UI", sans-serif; color: #eaf4ff; }
+    * { box-sizing: border-box; }
+    .bg { pointer-events: auto; position: fixed; inset: 0; overflow: auto; background:
+      radial-gradient(ellipse at 20% 0%, #1a4f9c55 0, transparent 55%),
+      radial-gradient(ellipse at 90% 100%, #7a1fa255 0, transparent 50%),
+      linear-gradient(160deg, #07142c 0%, #040b18 60%, #02060d 100%); }
+    .grid { position: absolute; inset: 0; opacity: .35; background-image:
+      linear-gradient(#2a6bd422 1px, transparent 1px), linear-gradient(90deg, #2a6bd422 1px, transparent 1px);
+      background-size: 46px 46px; animation: drift 24s linear infinite; mask-image: radial-gradient(circle at 50% 40%, #000 0, transparent 75%); }
+    @keyframes drift { to { background-position: 46px 46px; } }
+    .blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .5; animation: float 14s ease-in-out infinite alternate; }
+    .b1 { width: 280px; height: 280px; background: #e6252b; top: -60px; right: -40px; }
+    .b2 { width: 320px; height: 320px; background: #1e6bff; bottom: -80px; left: -60px; animation-delay: -5s; }
+    .b3 { width: 220px; height: 220px; background: #22c55e; top: 45%; left: 10%; opacity: .28; animation-delay: -9s; }
+    .b4 { width: 200px; height: 200px; background: #ffc21a; top: 15%; left: 55%; opacity: .22; animation-delay: -3s; }
+    @keyframes float { from { transform: translate(0, 0) scale(1); } to { transform: translate(40px, -30px) scale(1.15); } }
+    .wrap { position: relative; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 22px 16px 30px; }
+    .logo { width: min(52vw, 300px, 42vh); aspect-ratio: 1; filter: drop-shadow(0 10px 36px #ffc21a55) drop-shadow(0 0 18px #1e6bff77); animation: pop 4s ease-in-out infinite; }
+    @keyframes pop { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.025); } }
+    .tag { color: #9fc4ee; font-size: clamp(13px, 2.4vw, 16px); text-align: center; margin-top: -4px; }
+    .menu { display: grid; gap: 11px; width: min(92vw, 430px); margin-top: 6px; }
+    .btn { position: relative; font: inherit; font-weight: 800; font-size: 17px; color: #eaf4ff; text-align: center; cursor: pointer;
+      background: linear-gradient(180deg, #14335f, #0b2040); border: 1px solid #2f6fc8; border-radius: 16px; padding: 14px 16px;
+      transition: transform .12s, box-shadow .2s, border-color .2s; overflow: hidden; }
+    .btn:hover, .btn:focus-visible { transform: translateY(-2px); box-shadow: 0 8px 24px #1e6bff55; border-color: #7fb8ff; outline: none; }
+    .btn:active { transform: scale(.98); }
+    .btn.primary { font-size: 22px; padding: 18px; color: #3b2400; border-color: #fff1a8;
+      background: linear-gradient(180deg, #ffe27a, #ffb21a 55%, #e68a00); box-shadow: 0 6px 26px #ffb21a55; }
+    .btn.primary:hover { box-shadow: 0 10px 34px #ffb21a99; }
+    .btn.primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, #fff9 50%, transparent 65%); transform: translateX(120%); animation: shine 3.6s ease-in-out infinite; }
+    @keyframes shine { 0%, 55% { transform: translateX(120%); } 100% { transform: translateX(-120%); } }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .foot { margin-top: 8px; color: #6f95c0; font-size: 12px; text-align: center; line-height: 1.9; }
     .back { pointer-events: auto; position: fixed; left: 10px; bottom: 10px; z-index: 30001; padding: 8px 12px; font-size: 13px; }
-    .foot { color: #6f95c0; font-size: 12px; text-align: center; line-height: 1.9; }
-    .modal { pointer-events: auto; position: fixed; inset: 0; background: #000b; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 2; }
-    .card { background: #0c1a2c; border: 1px solid #00e5ff; border-radius: 16px; padding: 18px; max-width: 480px; max-height: 85vh; overflow: auto; line-height: 2; font-size: 14px; }
-    .card h2 { margin: 0 0 6px; color: #00e5ff; }
-    .card a { color: #7fe9ff; }
-    .card button { width: 100%; margin-top: 12px; font-size: 15px; }
+    .modal { pointer-events: auto; position: fixed; inset: 0; background: #000b; backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 2; }
+    .sheet { width: min(96vw, 640px); max-height: 92vh; overflow: auto; background: linear-gradient(180deg, #0d1f3c, #081428); border: 1px solid #2f6fc8; border-radius: 20px; box-shadow: 0 20px 60px #000a; }
+    .head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #0b1a33ee; backdrop-filter: blur(8px); border-bottom: 1px solid #1d3f73; }
+    .head h2 { margin: 0; font-size: 20px; color: #ffd84a; }
+    .x { font: inherit; cursor: pointer; color: #eaf4ff; background: #14335f; border: 1px solid #2f6fc8; border-radius: 10px; width: 36px; height: 36px; font-size: 18px; }
+    .body { padding: 14px 18px 20px; display: grid; gap: 18px; }
+    .sec h3 { margin: 0 0 8px; font-size: 15px; color: #7fb8ff; }
+    .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 9px; }
+    .lv { font: inherit; text-align: right; cursor: pointer; color: #eaf4ff; background: #0e2447; border: 2px solid #1d3f73; border-radius: 14px; padding: 10px; transition: all .15s; }
+    .lv:hover { border-color: #5aa0ff; }
+    .lv.on { border-color: #ffc21a; background: linear-gradient(180deg, #2a2a12, #1a1a0c); box-shadow: 0 0 16px #ffc21a44; }
+    .lv b { display: block; font-size: 15px; margin-bottom: 3px; }
+    .lv span { font-size: 11px; color: #9fc4ee; line-height: 1.7; display: block; }
+    .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #0e2447; border: 1px solid #1d3f73; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+    .set + .set { margin-top: 8px; }
+    .set input[type=range] { flex: 1; max-width: 55%; accent-color: #ffc21a; }
+    .sw { position: relative; width: 48px; height: 26px; flex: none; cursor: pointer; background: #23324d; border: 0; border-radius: 99px; transition: background .2s; }
+    .sw::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+    .sw.on { background: #22c55e; }
+    .sw.on::after { transform: translateX(-22px); }
+    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg button { font: inherit; font-size: 13px; cursor: pointer; color: #eaf4ff; background: #14335f; border: 1px solid #2f6fc8; border-radius: 9px; padding: 6px 11px; }
+    .seg button.on { background: #ffc21a; color: #3b2400; border-color: #fff1a8; font-weight: 800; }
+    .card { padding: 4px 18px 20px; line-height: 2; font-size: 14px; }
+    .small { color: #8fb6e0; font-size: 12px; }
+    .link { font: inherit; width: 100%; cursor: pointer; color: #eaf4ff; background: #14335f; border: 1px dashed #2f6fc8; border-radius: 12px; padding: 11px; font-size: 14px; }
+    .link:hover { border-style: solid; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
   `;
 
   connectedCallback() {
@@ -52,44 +114,97 @@ export class OfflineMenu extends LitElement {
     super.disconnectedCallback();
   }
 
-  private go(modal: string) {
-    location.hash = `#modal=${modal}`;
+  private go(modal: string) { location.hash = `#modal=${modal}`; }
+  private refresh() { this.tick++; }
+
+  private level(): string { try { return localStorage.getItem(LEVEL_KEY) || "high"; } catch { return "high"; } }
+  private setLevel(l: Level) {
+    try { localStorage.setItem(LEVEL_KEY, l.id); } catch { /* ignore */ }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.us.setGraphicsOverrides(l.o as any);
+    this.refresh();
+  }
+
+  private vol(c: "master" | "music" | "effects") {
+    return html`<input type="range" min="0" max="100" .value=${String(Math.round(this.us.audioVolume(c) * 100))}
+      @input=${(e: Event) => { this.us.setAudioVolume(c, +(e.target as HTMLInputElement).value / 100); this.refresh(); }} />
+      <span class="small">${Math.round(this.us.audioVolume(c) * 100)}٪</span>`;
+  }
+  private toggle(on: boolean, fn: () => void) {
+    return html`<button class="sw ${on ? "on" : ""}" aria-pressed=${on} @click=${() => { fn(); this.refresh(); }}></button>`;
+  }
+
+  private settings() {
+    const lv = this.level();
+    const rm = this.us.reduceMotion();
+    const hs = this.us.hudScale();
+    return html`<div class="modal" @click=${() => (this.panel = "")}>
+      <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
+        <div class="head"><h2>⚙️ تنظیمات</h2><button class="x" @click=${() => (this.panel = "")}>✕</button></div>
+        <div class="body">
+          <div class="sec"><h3>🎨 کیفیت گرافیک</h3>
+            <div class="levels">${LEVELS.map((l) => html`<button class="lv ${lv === l.id ? "on" : ""}" @click=${() => this.setLevel(l)}><b>${l.icon} ${l.name}</b><span>${l.desc}</span></button>`)}</div>
+          </div>
+          <div class="sec"><h3>🔊 صدا</h3>
+            <div class="set"><span>صدای کلی</span>${this.vol("master")}</div>
+            <div class="set"><span>موسیقی</span>${this.vol("music")}</div>
+            <div class="set"><span>جلوه‌های صوتی</span>${this.vol("effects")}</div>
+          </div>
+          <div class="sec"><h3>🖥️ نمایش</h3>
+            <div class="set"><span>اندازه‌ی رابط</span><div class="seg">${SCALES.map(([n, v]) => html`<button class="${hs === v ? "on" : ""}" @click=${() => { this.us.setHudScale(v); this.refresh(); }}>${n}</button>`)}</div></div>
+            <div class="set"><span>کاهش حرکت و انیمیشن</span>${this.toggle(rm === true, () => this.us.setReduceMotion(rm === true ? false : true))}</div>
+            <div class="set"><span>قاب هشدار حمله</span>${this.toggle(this.us.alertFrame(), () => this.us.toggleAlertFrame())}</div>
+            <div class="set"><span>ایموجی‌ها</span>${this.toggle(this.us.emojis(), () => this.us.toggleEmojis())}</div>
+            <div class="set"><span>نمایشگر کارایی (FPS)</span>${this.toggle(this.us.performanceOverlay(), () => this.us.togglePerformanceOverlay())}</div>
+          </div>
+          <div class="sec"><h3>🧰 بیشتر</h3>
+            <div style="display:grid;gap:8px">
+              <button class="link" @click=${() => { this.panel = ""; this.go("settings"); }}>⌨️ تنظیمات پیشرفته و کلیدها</button>
+              <button class="link" @click=${() => { this.panel = ""; this.go("language"); }}>🌐 زبان</button>
+              <button class="link" @click=${() => { this.panel = ""; this.go("help"); }}>❓ راهنمای بازی</button>
+            </div>
+          </div>
+        </div>
+      </div></div>`;
+  }
+
+  private about() {
+    return html`<div class="modal" @click=${() => (this.panel = "")}>
+      <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
+        <div class="head"><h2>ℹ️ درباره ما</h2><button class="x" @click=${() => (this.panel = "")}>✕</button></div>
+        <div class="card">
+          <p>«آخرین مرز» یک بازی استراتژی تسخیر سرزمین است که توسط <b>Minesword Team</b> ساخته و فارسی‌سازی شده است.</p>
+          <p class="small">بر پایه‌ی پروژه‌ی متن‌باز OpenFront (مجوز AGPL-3.0 و CC BY-SA 4.0).</p>
+        </div>
+      </div></div>`;
   }
 
   render() {
+    void this.tick;
     if (this.original && !this.inGame)
-      return html`<button class="back" @click=${() => document.documentElement.classList.remove("show-original")}>🏠 منوی خط مقدم</button>`;
+      return html`<button class="btn back" @click=${() => document.documentElement.classList.remove("show-original")}>🏠 منوی آخرین مرز</button>`;
     if (!this.visible) return nothing;
-    return html`
+    return html`<div class="bg">
+      <div class="grid"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
       <div class="wrap">
-        <span class="badge">حالت آفلاین · بدون نیاز به اینترنت</span>
-        <h1>خط مقدم</h1>
-        <div class="sub">بازی استراتژی تسخیر سرزمین — نبرد با ربات‌ها روی مپ‌های واقعی جهان</div>
-        <div class="grid">
-          <button class="main" @click=${() => this.go("single-player")}>⚔️ شروع بازی تک‌نفره</button>
-          <button @click=${() => document.dispatchEvent(new CustomEvent("start-tutorial"))}>🎓 آموزش بازی</button>
+        <img class="logo" src=${assetUrl("images/AkharinMarz.png")} alt="آخرین مرز" />
+        <div class="tag">${OFFLINE ? "حالت آفلاین · بدون نیاز به اینترنت" : "فتح جهان، قدم به قدم"}</div>
+        <div class="menu">
+          <button class="btn primary" @click=${() => this.go("single-player")}>⚔️ شروع بازی</button>
+          <button class="btn" @click=${() => document.dispatchEvent(new CustomEvent("start-tutorial"))}>🎓 آموزش بازی</button>
+          ${OFFLINE ? nothing : html`<button class="btn" @click=${() => document.documentElement.classList.add("show-original")}>🌐 بازی آنلاین (چندنفره)</button>`}
           <div class="row">
-            <button @click=${() => this.go("settings")}>⚙️ تنظیمات</button>
-            <button @click=${() => this.go("help")}>❓ راهنما</button>
+            <button class="btn" @click=${() => (this.panel = "settings")}>⚙️ تنظیمات</button>
+            <button class="btn" @click=${() => this.go("help")}>❓ راهنما</button>
           </div>
-          ${OFFLINE ? nothing : html`<button @click=${() => document.documentElement.classList.add("show-original")}>🌐 بازی آنلاین (چندنفره)</button>`}
           <div class="row">
-            <button @click=${() => this.go("language")}>🌐 زبان</button>
-            <button @click=${() => (this.about = true)}>ℹ️ درباره ما</button>
+            <button class="btn" @click=${() => this.go("language")}>🌐 زبان</button>
+            <button class="btn" @click=${() => (this.panel = "about")}>ℹ️ درباره ما</button>
           </div>
         </div>
-        <div class="foot">Minesword Team</div>
+        <div class="foot">نسخه ۱٫۰٫۰ · Minesword Team</div>
       </div>
-      ${this.about
-        ? html`<div class="modal" @click=${() => (this.about = false)}>
-            <div class="card" @click=${(e: Event) => e.stopPropagation()}>
-              <h2>درباره ما</h2>
-              <p>«خط مقدم» یک بازی استراتژی تسخیر سرزمین است که توسط <b>Minesword Team</b> ساخته و فارسی‌سازی شده است.</p>
-                            <p style="font-size:12px;color:#8fb6e0">بر پایه‌ی پروژه‌ی متن‌باز OpenFront (AGPL-3.0 و CC BY-SA 4.0). <a href="https://github.com/openfrontio/OpenFrontIO" target="_blank" rel="noopener">github.com/openfrontio/OpenFrontIO</a></p>
-              <button @click=${() => (this.about = false)}>بستن</button>
-            </div>
-          </div>`
-        : nothing}
-    `;
+      ${this.panel === "settings" ? this.settings() : this.panel === "about" ? this.about() : nothing}
+    </div>`;
   }
 }

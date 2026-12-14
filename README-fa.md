@@ -1,4 +1,4 @@
-# خط مقدم — نسخه فارسی OpenFront (Minesword Team)
+# آخرین مرز — نسخه فارسی OpenFront (Minesword Team)
 
 ## روش ۱: انتشار آنلاین روی GitHub Pages (پیشنهادی)
 1. در گیت‌هاب ریپوی https://github.com/openfrontio/OpenFrontIO را Fork کن (این کار شرط AGPL درباره در دسترس بودن سورس را هم برآورده می‌کند).

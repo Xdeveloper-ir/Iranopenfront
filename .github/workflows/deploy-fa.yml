@@ -65,11 +65,11 @@ jobs:
       - name: Web pack (Windows launcher zip)
         run: |
           mkdir -p out pack && cp -r static pack/site && cp offline-pack/* pack/
-          (cd pack && zip -1 -qr ../out/khatt-web-offline.zip .)
+          (cd pack && zip -1 -qr ../out/akharinmarz-web-offline.zip .)
       - uses: actions/upload-artifact@v4
         with: { name: site, path: static, compression-level: 1, retention-days: 1 }
       - uses: actions/upload-artifact@v4
-        with: { name: web-zip, path: out/khatt-web-offline.zip, compression-level: 0, retention-days: 1 }
+        with: { name: web-zip, path: out/akharinmarz-web-offline.zip, compression-level: 0, retention-days: 1 }
 
   # ---------- ویندوز و لینوکس (Electron) ----------
   desktop:
@@ -92,19 +92,19 @@ jobs:
             echo "electron ia32: $EV32"
             for T in "win32 x64 $EV" "win32 ia32 $EV32" "linux x64 $EV"; do
               set -- $T
-              electron-packager . khatt --electron-version=$3 --platform=$1 --arch=$2 --out=../dist --overwrite --prune=false --ignore='^/node_modules'
+              electron-packager . akharinmarz --electron-version=$3 --platform=$1 --arch=$2 --out=../dist --overwrite --prune=false --ignore='^/node_modules'
             done
             cd ..
-            for d in dist/khatt-*; do
+            for d in dist/akharinmarz-*; do
               find $d/locales -type f ! -name 'en-US.pak' ! -name 'fa.pak' -delete 2>/dev/null || true
               rm -f $d/LICENSES.chromium.html
             done
             ls dist
             mkdir -p out
             sudo apt-get update -qq && sudo apt-get install -y -qq nsis
-            makensis -V2 -DOUTFILE=$PWD/out/khatt-setup-windows-64bit.exe -DSRCDIR=$PWD/dist/khatt-win32-x64 -DICON=$PWD/packaging/icon.ico -DARCH=x64 packaging/installer.nsi
-            makensis -V2 -DOUTFILE=$PWD/out/khatt-setup-windows-32bit.exe -DSRCDIR=$PWD/dist/khatt-win32-ia32 -DICON=$PWD/packaging/icon.ico -DARCH=ia32 packaging/installer.nsi
-            bash packaging/make-deb.sh dist/khatt-linux-x64 out/khatt-linux-amd64.deb
+            makensis -V2 -DOUTFILE=$PWD/out/akharinmarz-setup-windows-64bit.exe -DSRCDIR=$PWD/dist/akharinmarz-win32-x64 -DICON=$PWD/packaging/icon.ico -DARCH=x64 packaging/installer.nsi
+            makensis -V2 -DOUTFILE=$PWD/out/akharinmarz-setup-windows-32bit.exe -DSRCDIR=$PWD/dist/akharinmarz-win32-ia32 -DICON=$PWD/packaging/icon.ico -DARCH=ia32 packaging/installer.nsi
+            bash packaging/make-deb.sh dist/akharinmarz-linux-x64 out/akharinmarz-linux-amd64.deb
             ls -la out
           } 2>&1 | tee build.log
       - name: Report failure
@@ -140,13 +140,13 @@ jobs:
         run: |
           set -o pipefail
           {
-            echo "$KS_B64" | base64 -d > $RUNNER_TEMP/khatt.jks
-            export KEYSTORE_FILE=$RUNNER_TEMP/khatt.jks
+            echo "$KS_B64" | base64 -d > $RUNNER_TEMP/akharinmarz.jks
+            export KEYSTORE_FILE=$RUNNER_TEMP/akharinmarz.jks
             cd android
             gradle --no-daemon --stacktrace assembleRelease
             cd ..
             mkdir -p out
-            cp android/app/build/outputs/apk/release/app-release.apk out/khatt-android.apk
+            cp android/app/build/outputs/apk/release/app-release.apk out/akharinmarz-android.apk
             ls -la out
           } 2>&1 | tee build.log
       - name: Report failure
@@ -154,7 +154,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh issue create --title "android build failed" --body "$(tail -c 50000 build.log | sed 's/\x1b\[[0-9;]*m//g')"
       - uses: actions/upload-artifact@v4
-        with: { name: android-apk, path: out/khatt-android.apk, compression-level: 0, retention-days: 1 }
+        with: { name: android-apk, path: out/akharinmarz-android.apk, compression-level: 0, retention-days: 1 }
 
   # ---------- انتشار ----------
   release:
@@ -169,5 +169,5 @@ jobs:
           find dl -type f -printf '%p %s\n'
           gh release delete offline-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
           gh release create offline-latest --repo "$GITHUB_REPOSITORY" --title "نسخه‌های آفلاین" \
-            --notes "اندروید: khatt-android.apk — ویندوز: khatt-setup-windows-64bit.exe / khatt-setup-windows-32bit.exe — لینوکس: khatt-linux-amd64.deb — وب (play.bat): khatt-web-offline.zip" \
-            dl/android-apk/khatt-android.apk dl/desktop-pkgs/khatt-setup-windows-64bit.exe dl/desktop-pkgs/khatt-setup-windows-32bit.exe dl/desktop-pkgs/khatt-linux-amd64.deb dl/web-zip/khatt-web-offline.zip
+            --notes "اندروید: akharinmarz-android.apk — ویندوز: akharinmarz-setup-windows-64bit.exe / akharinmarz-setup-windows-32bit.exe — لینوکس: akharinmarz-linux-amd64.deb — وب (play.bat): akharinmarz-web-offline.zip" \
+            dl/android-apk/akharinmarz-android.apk dl/desktop-pkgs/akharinmarz-setup-windows-64bit.exe dl/desktop-pkgs/akharinmarz-setup-windows-32bit.exe dl/desktop-pkgs/akharinmarz-linux-amd64.deb dl/web-zip/akharinmarz-web-offline.zip

@@ -1,4 +1,4 @@
-package ir.minesword.khatt;
+package ir.minesword.akharinmarz;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -19,7 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final String HOST = "khatt.local";
+    private static final String HOST = "akharinmarz.local";
     private WebView web;
 
     private static final Map<String, String> MIME = new HashMap<>();

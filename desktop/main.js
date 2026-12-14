@@ -1,4 +1,4 @@
-// Minesword Team - خط مقدم (نسخه دسکتاپ، کاملاً آفلاین)
+// Minesword Team - آخرین مرز (نسخه دسکتاپ، کاملاً آفلاین)
 const { app, BrowserWindow, Menu, shell } = require("electron");
 const http = require("http"), fs = require("fs"), path = require("path");
 const SITE = path.join(__dirname, "site");
@@ -20,7 +20,7 @@ function serve(req, res) {
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 let win;
 function createWindow(port) {
-  win = new BrowserWindow({ width: 1280, height: 800, minWidth: 640, minHeight: 480, autoHideMenuBar: true, title: "خط مقدم", backgroundColor: "#02060d", webPreferences: { contextIsolation: true, sandbox: true } });
+  win = new BrowserWindow({ width: 1280, height: 800, minWidth: 640, minHeight: 480, autoHideMenuBar: true, title: "آخرین مرز", icon: path.join(__dirname, "icon.png"), backgroundColor: "#02060d", webPreferences: { contextIsolation: true, sandbox: true } });
   Menu.setApplicationMenu(null);
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
   win.webContents.on("before-input-event", (e, i) => { if (i.type === "keyDown" && i.key === "F11") { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
