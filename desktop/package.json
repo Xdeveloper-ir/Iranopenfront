@@ -1,0 +1,9 @@
+{
+  "name": "khatt-e-moqaddam",
+  "productName": "خط مقدم",
+  "version": "1.0.0",
+  "main": "main.js",
+  "description": "خط مقدم - Minesword Team",
+  "author": "Minesword Team",
+  "license": "AGPL-3.0"
+}

@@ -1,4 +1,4 @@
-name: Build online (Pages) and offline (Release)
+name: Build online (Pages) and offline packages
 on:
   workflow_dispatch:
   push:
@@ -7,10 +7,14 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write
 concurrency:
   group: build-fa
   cancel-in-progress: true
+env:
+  TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 jobs:
+  # ---------- نسخه آنلاین (Pages) ----------
   online:
     runs-on: ubuntu-latest
     steps:
@@ -27,9 +31,8 @@ jobs:
       - run: npm ci --ignore-scripts --force --engine-strict=false
       - run: npx vite build
       - name: Render page (online)
-        env: { GAME_ENV: prod, GIT_COMMIT: "${{ github.sha }}", TURNSTILE_SITE_KEY: 1x00000000000000000000AA }
+        env: { GAME_ENV: prod, GIT_COMMIT: "${{ github.sha }}" }
         run: npx tsx scripts/render-static.ts
-      # Online build is tiny: maps are fetched on demand, only the one being played.
       - uses: actions/upload-pages-artifact@v3
         with: { path: static }
   deploy-online:
@@ -39,7 +42,9 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
-  offline:
+
+  # ---------- سایت آفلاین (پایه‌ی همه بسته‌ها) ----------
+  site:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -55,15 +60,100 @@ jobs:
       - run: npm ci --ignore-scripts --force --engine-strict=false
       - run: npx vite build
       - name: Render page (offline)
-        env: { OFFLINE: "1", GAME_ENV: prod, GIT_COMMIT: "${{ github.sha }}", TURNSTILE_SITE_KEY: 1x00000000000000000000AA }
+        env: { GAME_ENV: prod, GIT_COMMIT: "${{ github.sha }}" }
         run: npx tsx scripts/render-static.ts
-      - name: Pack
+      - name: Web pack (Windows launcher zip)
         run: |
-          mkdir -p pack && mv static pack/site && cp offline-pack/* pack/
-          cd pack && zip -9 -qr ../khatt-e-moqaddam-offline.zip . && cd ..
-          ls -la khatt-e-moqaddam-offline.zip
+          mkdir -p out pack && cp -r static pack/site && cp offline-pack/* pack/
+          (cd pack && zip -1 -qr ../out/khatt-web-offline.zip .)
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: static, compression-level: 1, retention-days: 1 }
+      - uses: actions/upload-artifact@v4
+        with: { name: web-zip, path: out/khatt-web-offline.zip, compression-level: 0, retention-days: 1 }
+
+  # ---------- ویندوز و لینوکس (Electron) ----------
+  desktop:
+    needs: site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: desktop/site }
+      - name: Package
+        run: |
+          set -o pipefail
+          {
+            npm i -g @electron/packager
+            cd desktop
+            for T in "win32 x64" "win32 ia32" "linux x64"; do
+              set -- $T
+              electron-packager . khatt --platform=$1 --arch=$2 --out=../dist --asar=false --overwrite --prune=false --ignore='^/node_modules'
+            done
+            cd ..
+            ls dist
+            mkdir -p out
+            (cd dist/khatt-win32-x64 && zip -1 -qr ../../out/khatt-windows-64bit.zip .)
+            (cd dist/khatt-win32-ia32 && zip -1 -qr ../../out/khatt-windows-32bit.zip .)
+            bash packaging/make-deb.sh dist/khatt-linux-x64 out/khatt-linux-amd64.deb
+            ls -la out
+          } 2>&1 | tee build.log
+      - name: Report failure
+        if: failure()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh issue create --title "desktop build failed" --body "$(tail -c 50000 build.log | sed 's/\x1b\[[0-9;]*m//g')"
+      - uses: actions/upload-artifact@v4
+        with: { name: desktop-pkgs, path: out, compression-level: 0, retention-days: 1 }
+
+  # ---------- اندروید ----------
+  android:
+    needs: site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.9 }
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: android/app/src/main/assets }
+      - name: Build APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          set -o pipefail
+          {
+            echo "$KS_B64" | base64 -d > $RUNNER_TEMP/khatt.jks
+            export KEYSTORE_FILE=$RUNNER_TEMP/khatt.jks
+            cd android
+            gradle --no-daemon --stacktrace assembleRelease
+            cd ..
+            mkdir -p out
+            cp android/app/build/outputs/apk/release/app-release.apk out/khatt-android.apk
+            ls -la out
+          } 2>&1 | tee build.log
+      - name: Report failure
+        if: failure()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh issue create --title "android build failed" --body "$(tail -c 50000 build.log | sed 's/\x1b\[[0-9;]*m//g')"
+      - uses: actions/upload-artifact@v4
+        with: { name: android-apk, path: out/khatt-android.apk, compression-level: 0, retention-days: 1 }
+
+  # ---------- انتشار ----------
+  release:
+    needs: [desktop, android, site]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dl }
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete offline-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create offline-latest khatt-e-moqaddam-offline.zip --title "نسخه آفلاین" --notes "فایل زیپ را Extract کنید و play.bat را اجرا کنید."
+          find dl -type f -printf '%p %s\n'
+          gh release delete offline-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create offline-latest --repo "$GITHUB_REPOSITORY" --title "نسخه‌های آفلاین" \
+            --notes "اندروید: khatt-android.apk — ویندوز: khatt-windows-64bit.zip / khatt-windows-32bit.zip — لینوکس: khatt-linux-amd64.deb — وب (play.bat): khatt-web-offline.zip" \
+            dl/android-apk/khatt-android.apk dl/desktop-pkgs/khatt-windows-64bit.zip dl/desktop-pkgs/khatt-windows-32bit.zip dl/desktop-pkgs/khatt-linux-amd64.deb dl/web-zip/khatt-web-offline.zip

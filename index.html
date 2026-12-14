@@ -13,8 +13,10 @@
 })();
 </script>
 <style>
-  desktop-nav-bar,mobile-nav-bar,play-page,homepage-promos,page-footer,#mobile-menu-backdrop{display:none!important}
 </style><!--/OFFLINE-ONLY-->
+<style>
+  html:not(.show-original) desktop-nav-bar,html:not(.show-original) mobile-nav-bar,html:not(.show-original) play-page,html:not(.show-original) homepage-promos,html:not(.show-original) page-footer,html:not(.show-original) #mobile-menu-backdrop{display:none!important}
+</style>
 
     <meta charset="UTF-8" />
     <meta
@@ -381,7 +383,7 @@
       <purchase-nudge-modal></purchase-nudge-modal>
 
       <!-- Main container with responsive padding -->
-      <!--OFFLINE-ONLY--><offline-menu></offline-menu><!--/OFFLINE-ONLY-->
+      <offline-menu></offline-menu>
       <main-layout class="contents">
         <play-page class="contents"></play-page>
         <matchmaking-modal
