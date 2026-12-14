@@ -95,10 +95,15 @@ jobs:
               electron-packager . khatt --electron-version=$3 --platform=$1 --arch=$2 --out=../dist --overwrite --prune=false --ignore='^/node_modules'
             done
             cd ..
+            for d in dist/khatt-*; do
+              find $d/locales -type f ! -name 'en-US.pak' ! -name 'fa.pak' -delete 2>/dev/null || true
+              rm -f $d/LICENSES.chromium.html
+            done
             ls dist
             mkdir -p out
-            (cd dist/khatt-win32-x64 && zip -1 -qr ../../out/khatt-windows-64bit.zip .)
-            (cd dist/khatt-win32-ia32 && zip -1 -qr ../../out/khatt-windows-32bit.zip .)
+            sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+            makensis -V2 -DOUTFILE=$PWD/out/khatt-setup-windows-64bit.exe -DSRCDIR=$PWD/dist/khatt-win32-x64 -DICON=$PWD/packaging/icon.ico -DARCH=x64 packaging/installer.nsi
+            makensis -V2 -DOUTFILE=$PWD/out/khatt-setup-windows-32bit.exe -DSRCDIR=$PWD/dist/khatt-win32-ia32 -DICON=$PWD/packaging/icon.ico -DARCH=ia32 packaging/installer.nsi
             bash packaging/make-deb.sh dist/khatt-linux-x64 out/khatt-linux-amd64.deb
             ls -la out
           } 2>&1 | tee build.log
@@ -164,5 +169,5 @@ jobs:
           find dl -type f -printf '%p %s\n'
           gh release delete offline-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
           gh release create offline-latest --repo "$GITHUB_REPOSITORY" --title "نسخه‌های آفلاین" \
-            --notes "اندروید: khatt-android.apk — ویندوز: khatt-windows-64bit.zip / khatt-windows-32bit.zip — لینوکس: khatt-linux-amd64.deb — وب (play.bat): khatt-web-offline.zip" \
-            dl/android-apk/khatt-android.apk dl/desktop-pkgs/khatt-windows-64bit.zip dl/desktop-pkgs/khatt-windows-32bit.zip dl/desktop-pkgs/khatt-linux-amd64.deb dl/web-zip/khatt-web-offline.zip
+            --notes "اندروید: khatt-android.apk — ویندوز: khatt-setup-windows-64bit.exe / khatt-setup-windows-32bit.exe — لینوکس: khatt-linux-amd64.deb — وب (play.bat): khatt-web-offline.zip" \
+            dl/android-apk/khatt-android.apk dl/desktop-pkgs/khatt-setup-windows-64bit.exe dl/desktop-pkgs/khatt-setup-windows-32bit.exe dl/desktop-pkgs/khatt-linux-amd64.deb dl/web-zip/khatt-web-offline.zip

@@ -36,5 +36,5 @@ chmod 4755 /opt/khatt/chrome-sandbox 2>/dev/null || true
 exit 0
 EOF
 chmod 755 "$W/DEBIAN/postinst"
-dpkg-deb --root-owner-group -Zgzip -z6 --build "$W" "$OUT"
+dpkg-deb --root-owner-group -Zxz -z9 -Sextreme --build "$W" "$OUT"
 rm -rf "$W"
