@@ -18,8 +18,8 @@ jobs:
   online:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Online env
         run: |
@@ -33,7 +33,7 @@ jobs:
       - name: Render page (online)
         env: { GAME_ENV: prod, GIT_COMMIT: "${{ github.sha }}" }
         run: npx tsx scripts/render-static.ts
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: static }
   deploy-online:
     needs: online
@@ -41,14 +41,14 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - id: d
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # ---------- سایت آفلاین (پایه‌ی همه بسته‌ها) ----------
   site:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Offline env
         run: |
@@ -66,9 +66,9 @@ jobs:
         run: |
           mkdir -p out pack && cp -r static pack/site && cp offline-pack/* pack/
           (cd pack && zip -1 -qr ../out/akharinmarz-web-offline.zip .)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: site, path: static, compression-level: 1, retention-days: 1 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: web-zip, path: out/akharinmarz-web-offline.zip, compression-level: 0, retention-days: 1 }
 
   # ---------- ویندوز و لینوکس (Electron) ----------
@@ -76,10 +76,10 @@ jobs:
     needs: site
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: site, path: desktop/site }
       - name: Package
         run: |
@@ -111,7 +111,7 @@ jobs:
         if: failure()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh issue create --title "desktop build failed" --body "$(tail -c 50000 build.log | sed 's/\x1b\[[0-9;]*m//g')"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: desktop-pkgs, path: out, compression-level: 0, retention-days: 1 }
 
   # ---------- اندروید ----------
@@ -119,8 +119,8 @@ jobs:
     needs: site
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
       - name: Android SDK
         run: |
@@ -129,9 +129,9 @@ jobs:
           yes | $SDK/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
           $SDK/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null 2>&1 || true
           ls $SDK/platforms
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with: { gradle-version: 8.9 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: site, path: android/app/src/main/assets }
       - name: Build APK
         env:
@@ -153,7 +153,7 @@ jobs:
         if: failure()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh issue create --title "android build failed" --body "$(tail -c 50000 build.log | sed 's/\x1b\[[0-9;]*m//g')"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: android-apk, path: out/akharinmarz-android.apk, compression-level: 0, retention-days: 1 }
 
   # ---------- انتشار ----------
@@ -161,7 +161,7 @@ jobs:
     needs: [desktop, android, site]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { path: dl }
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
