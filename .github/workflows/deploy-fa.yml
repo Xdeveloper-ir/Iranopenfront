@@ -88,9 +88,11 @@ jobs:
             npm i -g @electron/packager
             EV=$(npm view electron version); echo "electron $EV"
             cd desktop
-            for T in "win32 x64" "win32 ia32" "linux x64"; do
+            EV32=$(npm view electron@43 version --json | node -e "const v=JSON.parse(require('fs').readFileSync(0));const a=(Array.isArray(v)?v:[v]).filter(x=>!x.includes('-'));console.log(a[a.length-1])")
+            echo "electron ia32: $EV32"
+            for T in "win32 x64 $EV" "win32 ia32 $EV32" "linux x64 $EV"; do
               set -- $T
-              electron-packager . khatt --electron-version=$EV --platform=$1 --arch=$2 --out=../dist --asar=false --overwrite --prune=false --ignore='^/node_modules'
+              electron-packager . khatt --electron-version=$3 --platform=$1 --arch=$2 --out=../dist --overwrite --prune=false --ignore='^/node_modules'
             done
             cd ..
             ls dist
