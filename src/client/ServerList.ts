@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { OFFLINE } from "./Offline";
 import { GameID } from "@openfront/engine-api/Schemas";
 import {
@@ -365,7 +366,7 @@ function recordAttempt(answered: boolean, cause?: unknown): void {
 async function fetchServerList(site: string): Promise<ServerList | null> {
   let res: Response;
   try {
-    res = await fetch(serverListUrl(site), {
+    res = await netFetch(serverListUrl(site), {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });

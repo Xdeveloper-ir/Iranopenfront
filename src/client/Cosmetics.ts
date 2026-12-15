@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { OFFLINE } from "./Offline";
 import {
   giftSubscriptionOf,
@@ -1727,7 +1728,7 @@ export async function fetchCosmetics(): Promise<Cosmetics | null> {
       const cohort = experiments?.catalogCohort ?? null;
       tag.generation = experiments?.generation ?? null;
       tag.cohort = cohort;
-      const response = await fetch(cosmeticsJsonUrl(cohort), {
+      const response = await netFetch(cosmeticsJsonUrl(cohort), {
         signal: AbortSignal.timeout(COSMETICS_FETCH_TIMEOUT_MS),
       });
       if (!response.ok) {

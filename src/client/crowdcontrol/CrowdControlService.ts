@@ -1,3 +1,4 @@
+import { netFetch } from "../Offline";
 import { z } from "zod";
 
 // Both are assigned by Crowd Control. The app is flagged public and signs in
@@ -674,7 +675,7 @@ export function crowdControl(): CrowdControlService {
     appID: CROWD_CONTROL_APP_ID,
     gamePackID: CROWD_CONTROL_GAME_PACK_ID,
     openSocket: (url) => new WebSocket(url),
-    fetch: (input, init) => fetch(input, init),
+    fetch: (input, init) => netFetch(input, init),
     storage: localStorage,
     now: () => Date.now(),
   });

@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { decodeJwt } from "jose";
 import { getApiBase } from "./Api";
 import { getAuthHeader } from "./Auth";
@@ -186,7 +187,7 @@ export async function appleLogin(): Promise<void> {
     return;
   }
   try {
-    const response = await fetch(`${getApiBase()}/auth/apple`, {
+    const response = await netFetch(`${getApiBase()}/auth/apple`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: result.code, client: source.client }),
@@ -235,7 +236,7 @@ export async function linkApple(): Promise<boolean> {
     return true;
   }
   try {
-    const response = await fetch(`${getApiBase()}/auth/apple/link`, {
+    const response = await netFetch(`${getApiBase()}/auth/apple/link`, {
       method: "POST",
       headers: {
         Authorization: authHeader,

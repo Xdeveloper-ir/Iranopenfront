@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { GameID } from "@openfront/engine-api/Schemas";
 import { simpleHash } from "@openfront/engine-lib/Util";
 import { ClusterConfig } from "@openfront/shared/ClusterConfig";
@@ -254,7 +255,7 @@ export class ClientEnv {
     if (ClientEnv.publicKey) return ClientEnv.publicKey;
     const jwksUrl = ClientEnv.jwtIssuer() + "/.well-known/jwks.json";
     console.log(`Fetching JWKS from ${jwksUrl}`);
-    const response = await fetch(jwksUrl);
+    const response = await netFetch(jwksUrl);
     if (!response.ok) {
       const body = await response.text();
       throw new Error(`JWKS fetch failed: ${response.status} ${body}`);

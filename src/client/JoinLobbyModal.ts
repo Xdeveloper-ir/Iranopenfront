@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import {
   CustomGameMap,
   GameMode,
@@ -1431,7 +1432,7 @@ export class JoinLobbyModal extends BaseModal {
     let response: Response;
     try {
       const url = `${ClientEnv.gameHttpBase(lobbyId)}/${ClientEnv.gameWorkerPath(lobbyId)}/api/game/${lobbyId}/exists`;
-      response = await fetch(url, {
+      response = await netFetch(url, {
         method: "GET",
         headers: { "Content-Type": "application/json" },
       });
@@ -1494,7 +1495,7 @@ export class JoinLobbyModal extends BaseModal {
   ): Promise<
     "success" | "redirected" | "not_found" | "version_mismatch" | "error"
   > {
-    const archiveResponse = await fetch(`${getApiBase()}/game/${lobbyId}`, {
+    const archiveResponse = await netFetch(`${getApiBase()}/game/${lobbyId}`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",

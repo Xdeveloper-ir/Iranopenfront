@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { OFFLINE } from "./Offline";
 import { GameID } from "@openfront/engine-api/Schemas";
 import { ClientEnv } from "./ClientEnv";
@@ -27,7 +28,7 @@ export function startSingleplayerHeartbeat(gameID: GameID): () => void {
   const beat = () => {
     try {
       const url = `${ClientEnv.gameHttpBase(gameID)}/${ClientEnv.gameWorkerPath(gameID)}/api/singleplayer/${gameID}/heartbeat`;
-      void fetch(url, {
+      void netFetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ platform: clientPlatform() }),

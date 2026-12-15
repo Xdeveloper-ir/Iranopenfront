@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import {
   type FfaGameRatingResponse,
   FfaGameRatingResponseSchema,
@@ -32,7 +33,7 @@ export async function fetchMyFfaGameRating(
   try {
     const authorization = await getAuthHeader();
     if (authorization === "") return { status: "unavailable" };
-    const res = await fetch(
+    const res = await netFetch(
       `${getApiBase()}/users/@me/ffa_rating/${encodeURIComponent(gameId)}`,
       {
         headers: { Accept: "application/json", Authorization: authorization },

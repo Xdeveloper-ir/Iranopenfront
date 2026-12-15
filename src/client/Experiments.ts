@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import {
   type ExperimentAssignment,
   type ExperimentExposureBody,
@@ -110,7 +111,7 @@ async function fetchAssignments(
   try {
     const url = new URL(`${getApiBase()}/users/@me/experiments`);
     url.searchParams.set("platform", platform());
-    const response = await fetch(url.toString(), {
+    const response = await netFetch(url.toString(), {
       headers: { Authorization: auth },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -355,7 +356,7 @@ export async function recordExposure(
       sentThisPage.delete(dedupeKey);
       return false;
     }
-    const response = await fetch(
+    const response = await netFetch(
       `${getApiBase()}/users/@me/experiments/exposures`,
       {
         method: "POST",

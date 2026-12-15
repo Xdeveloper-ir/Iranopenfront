@@ -2,6 +2,7 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { OFFLINE } from "./Offline";
+import { RES_SCALE_KEY, resScale } from "./render/gl/utils/Dpr";
 import { UserSettings } from "./UserSettings";
 
 // Minesword Team — «آخرین مرز»: منوی اصلی فارسی + پنل تنظیمات (گرافیک چندسطحی، صدا، نمایش)
@@ -18,6 +19,8 @@ const LEVELS: Level[] = [
     o: { passEnabled: { fx: true, fallout: true }, smallPlayerGlow: { strength: 1 }, cosmetics: { showFrom: "everyone" } } },
 ];
 const LEVEL_KEY = "ui.graphicsLevel";
+const RES: [string, number, string][] = [["خیلی کم", 0.5, "۵۰٪ · سریع‌ترین"], ["کم", 0.75, "۷۵٪"], ["استاندارد", 1, "۱۰۰٪ · پیشنهادی"], ["بالا", 1.5, "۱۵۰٪ · واضح‌تر"]];
+const FPS_KEY = "ui.fps";
 const SCALES: [string, number | null][] = [["خودکار", null], ["کوچک", 0.85], ["متوسط", 1], ["بزرگ", 1.2]];
 
 @customElement("offline-menu")
@@ -27,6 +30,8 @@ export class OfflineMenu extends LitElement {
   @state() private original = false;
   @state() private panel: "" | "settings" | "about" = "";
   @state() private tick = 0;
+  @state() private fps = 0;
+  private fpsRaf = 0;
   private mo?: MutationObserver;
   private us = new UserSettings();
 
@@ -90,6 +95,7 @@ export class OfflineMenu extends LitElement {
     .seg button { font: inherit; font-size: 13px; cursor: pointer; color: #eaf4ff; background: #14335f; border: 1px solid #2f6fc8; border-radius: 9px; padding: 6px 11px; }
     .seg button.on { background: #ffc21a; color: #3b2400; border-color: #fff1a8; font-weight: 800; }
     .card { padding: 4px 18px 20px; line-height: 2; font-size: 14px; }
+    .fpsb { position: fixed; top: 8px; left: 8px; z-index: 30002; pointer-events: none; font: 700 13px/1 monospace; color: #7dff9a; background: #000a; border: 1px solid #1f6a35; border-radius: 8px; padding: 5px 9px; direction: ltr; }
     .small { color: #8fb6e0; font-size: 12px; }
     .link { font: inherit; width: 100%; cursor: pointer; color: #eaf4ff; background: #14335f; border: 1px dashed #2f6fc8; border-radius: 12px; padding: 11px; font-size: 14px; }
     .link:hover { border-style: solid; }
@@ -105,13 +111,37 @@ export class OfflineMenu extends LitElement {
       this.visible = !/\b(page-open|in-game)\b/.test(c) && !this.original;
     };
     sync();
+    if (this.fpsOn()) this.startFps();
     this.mo = new MutationObserver(sync);
     this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     this.mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   }
   disconnectedCallback() {
+    cancelAnimationFrame(this.fpsRaf);
     this.mo?.disconnect();
     super.disconnectedCallback();
+  }
+
+  private fpsOn(): boolean { try { return localStorage.getItem(FPS_KEY) === "1"; } catch { return false; } }
+  private setFps(on: boolean) {
+    try { localStorage.setItem(FPS_KEY, on ? "1" : "0"); } catch { /* ignore */ }
+    if (on) this.startFps(); else { cancelAnimationFrame(this.fpsRaf); this.fps = 0; }
+    this.refresh();
+  }
+  private startFps() {
+    cancelAnimationFrame(this.fpsRaf);
+    let frames = 0, last = performance.now();
+    const loop = (t: number) => {
+      frames++;
+      if (t - last >= 500) { this.fps = Math.round((frames * 1000) / (t - last)); frames = 0; last = t; }
+      this.fpsRaf = requestAnimationFrame(loop);
+    };
+    this.fpsRaf = requestAnimationFrame(loop);
+  }
+  private setRes(v: number) {
+    try { localStorage.setItem(RES_SCALE_KEY, String(v)); } catch { /* ignore */ }
+    window.dispatchEvent(new Event("resize"));
+    this.refresh();
   }
 
   private go(modal: string) { location.hash = `#modal=${modal}`; }
@@ -145,6 +175,10 @@ export class OfflineMenu extends LitElement {
           <div class="sec"><h3>🎨 کیفیت گرافیک</h3>
             <div class="levels">${LEVELS.map((l) => html`<button class="lv ${lv === l.id ? "on" : ""}" @click=${() => this.setLevel(l)}><b>${l.icon} ${l.name}</b><span>${l.desc}</span></button>`)}</div>
           </div>
+          <div class="sec"><h3>📐 رزولوشن رندر</h3>
+            <div class="levels">${RES.map(([n, v, d]) => html`<button class="lv ${resScale() === v ? "on" : ""}" @click=${() => this.setRes(v)}><b>${n}</b><span>${d}</span></button>`)}</div>
+            <div class="small" style="margin-top:6px">رزولوشن کمتر یعنی سرعت بیشتر روی دستگاه‌های ضعیف. از شروع بازی بعدی اعمال می‌شود.</div>
+          </div>
           <div class="sec"><h3>🔊 صدا</h3>
             <div class="set"><span>صدای کلی</span>${this.vol("master")}</div>
             <div class="set"><span>موسیقی</span>${this.vol("music")}</div>
@@ -155,7 +189,7 @@ export class OfflineMenu extends LitElement {
             <div class="set"><span>کاهش حرکت و انیمیشن</span>${this.toggle(rm === true, () => this.us.setReduceMotion(rm === true ? false : true))}</div>
             <div class="set"><span>قاب هشدار حمله</span>${this.toggle(this.us.alertFrame(), () => this.us.toggleAlertFrame())}</div>
             <div class="set"><span>ایموجی‌ها</span>${this.toggle(this.us.emojis(), () => this.us.toggleEmojis())}</div>
-            <div class="set"><span>نمایشگر کارایی (FPS)</span>${this.toggle(this.us.performanceOverlay(), () => this.us.togglePerformanceOverlay())}</div>
+            <div class="set"><span>نمایش FPS (سرعت بازی)</span>${this.toggle(this.fpsOn(), () => this.setFps(!this.fpsOn()))}</div>
           </div>
           <div class="sec"><h3>🧰 بیشتر</h3>
             <div style="display:grid;gap:8px">
@@ -181,6 +215,11 @@ export class OfflineMenu extends LitElement {
 
   render() {
     void this.tick;
+    const badge = this.fpsOn() ? html`<div class="fpsb">FPS ${this.fps}</div>` : nothing;
+    return html`${badge}${this.body_()}`;
+  }
+
+  private body_() {
     if (this.original && !this.inGame)
       return html`<button class="btn back" @click=${() => document.documentElement.classList.remove("show-original")}>🏠 منوی آخرین مرز</button>`;
     if (!this.visible) return nothing;

@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import {
   type ClanBansResponse,
   ClanBansResponseSchema,
@@ -73,7 +74,7 @@ async function clanFetch(
   options?: RequestInit,
 ): Promise<Response> {
   const url = `${getApiBase()}${path}`;
-  return fetch(url, {
+  return netFetch(url, {
     ...options,
     headers: {
       Accept: "application/json",
@@ -87,7 +88,7 @@ export async function fetchClanLeaderboard(): Promise<
   ClanLeaderboardResponse | false
 > {
   try {
-    const res = await fetch(`${getApiBase()}/public/clans/leaderboard`, {
+    const res = await netFetch(`${getApiBase()}/public/clans/leaderboard`, {
       headers: { Accept: "application/json" },
     });
 
@@ -227,7 +228,7 @@ export async function fetchClanDetail(tag: string): Promise<ClanInfo | false> {
 export async function fetchClanExists(tag: string): Promise<boolean | null> {
   try {
     const path = `/public/clan/${encodeURIComponent(tag.toUpperCase())}/exists`;
-    const res = await fetch(`${getApiBase()}${path}`, {
+    const res = await netFetch(`${getApiBase()}${path}`, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(CLAN_EXISTS_FETCH_TIMEOUT_MS),
     });
@@ -463,7 +464,7 @@ export async function fetchDiscordInvite(url: string): Promise<ClanDiscord> {
   if (!code) return { url, valid: true };
 
   try {
-    const res = await fetch(
+    const res = await netFetch(
       `https://discord.com/api/v10/invites/${encodeURIComponent(code)}?with_counts=true`,
       { signal: AbortSignal.timeout(5000) },
     );

@@ -1,3 +1,4 @@
+import { netFetch } from "../Offline";
 /**
  * The API's scenario endpoints (docs/ScenarioEditor.md, "Storage and API"):
  * drafts are created, saved and loaded there, and published as bundles.
@@ -138,7 +139,7 @@ const MAX_DOCUMENT_DOWNLOAD_BYTES = 64 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 256 * 1024 * 1024;
 
 async function authedFetch(path: string, init?: RequestInit) {
-  return fetch(`${getApiBase()}${path}`, {
+  return netFetch(`${getApiBase()}${path}`, {
     ...init,
     headers: {
       ...init?.headers,
@@ -259,7 +260,7 @@ export async function listPublishedScenarios(
     if (value !== undefined) params.set(key, String(value));
   }
   try {
-    const res = await fetch(`${getApiBase()}/scenarios?${params}`);
+    const res = await netFetch(`${getApiBase()}/scenarios?${params}`);
     const list = await parse(res, PublishedScenariosResponseSchema);
     return typeof list === "string" ? list : list.scenarios;
   } catch (err) {
@@ -274,7 +275,7 @@ export async function getPublishedScenario(
 ): Promise<ScenarioDetail | ScenarioApiError> {
   try {
     return await parse(
-      await fetch(`${getApiBase()}${path(id)}`),
+      await netFetch(`${getApiBase()}${path(id)}`),
       ScenarioDetailSchema,
     );
   } catch (err) {
@@ -293,7 +294,7 @@ export async function downloadScenarioBundle(
   version: number,
 ): Promise<Uint8Array | ScenarioApiError | "too_large"> {
   try {
-    const res = await fetch(
+    const res = await netFetch(
       `${getApiBase()}${path(id)}/versions/${version}/bundle`,
     );
     if (!res.ok) return await errorFor(res);
@@ -350,7 +351,7 @@ export async function downloadVersionDocument(
 ): Promise<ScenarioDocument | ScenarioApiError | "too_large" | null> {
   let gzipped: Uint8Array | "too_large";
   try {
-    const res = await fetch(
+    const res = await netFetch(
       `${getApiBase()}${path(id)}/versions/${version}/document`,
     );
     if (res.status === 404) return null;

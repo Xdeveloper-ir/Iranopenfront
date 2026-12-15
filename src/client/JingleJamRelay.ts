@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import {
   type JingleJamMyRewards,
   JingleJamMyRewardsSchema,
@@ -24,7 +25,7 @@ async function authedFetch(
 ): Promise<Response | "signed_out" | "unreachable"> {
   const auth = await userAuth();
   if (!auth) return sessionUncertain() ? "unreachable" : "signed_out";
-  const response = await fetch(`${getApiBase()}${path}`, {
+  const response = await netFetch(`${getApiBase()}${path}`, {
     ...init,
     headers: { ...init.headers, Authorization: `Bearer ${auth.jwt}` },
     signal: AbortSignal.timeout(TIMEOUT_MS),

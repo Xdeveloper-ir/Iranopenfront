@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import { CloseCode } from "@openfront/shared/CloseCodes";
 import { PublicGames } from "@openfront/shared/WireSchemas";
 import { decodeLobbyMessage } from "@openfront/shared/ZbinWire";
@@ -72,6 +73,7 @@ export class PublicLobbySocket {
   // cached list answers discovery at once, and may still name the server that
   // just died, so the dial waits for ServerList.refreshServerList instead.
   async start(options?: { refreshList?: boolean }) {
+    if (OFFLINE) return;
     // A versioned replay shell has no lobby feed: its bundle dials its own
     // origin, and the replay host answers /wN/lobbies with 404. Dialing would
     // only fail, and since the slow retry never stops, an idle replay tab
@@ -156,6 +158,7 @@ export class PublicLobbySocket {
   }
 
   private connectWebSocket() {
+    if (OFFLINE) return;
     try {
       // Clean up existing WebSocket before creating a new one
       if (this.ws) {

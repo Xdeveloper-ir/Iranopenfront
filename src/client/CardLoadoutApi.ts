@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import type { TrackerStat } from "@openfront/shared/PlayerCardSchemas";
 import { getApiBase } from "./ApiBase";
 import { getAuthHeader, logOut } from "./Auth";
@@ -40,7 +41,7 @@ export async function saveCardLoadout(
   try {
     const authorization = await getAuthHeader();
     if (!stillWanted()) return { ok: false, error: "cancelled" };
-    const response = await fetch(`${getApiBase()}/users/@me/card`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/card`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",

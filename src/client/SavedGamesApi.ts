@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import {
   type SavedGame,
   SavedGameSchema,
@@ -25,7 +26,7 @@ export type SavedGameError =
   | "request_failed";
 
 async function authedFetch(path: string, init?: RequestInit) {
-  return fetch(`${getApiBase()}${path}`, {
+  return netFetch(`${getApiBase()}${path}`, {
     ...init,
     headers: {
       ...init?.headers,
@@ -135,7 +136,7 @@ export async function fetchSharedSavedGame(
   id: string,
 ): Promise<SavedGame | SavedGameError> {
   try {
-    const res = await fetch(
+    const res = await netFetch(
       `${getApiBase()}/public/saved_games/${encodeURIComponent(id)}`,
     );
     return await parseSavedGame(res);
@@ -158,7 +159,7 @@ export async function downloadSavedGame(
       ? `/public/saved_games/${encodeURIComponent(id)}/data`
       : `/users/@me/saved_games/${encodeURIComponent(id)}/data`;
     const res = shared
-      ? await fetch(`${getApiBase()}${path}`)
+      ? await netFetch(`${getApiBase()}${path}`)
       : await authedFetch(path);
     if (!res.ok) return errorFor(res);
     return await gunzip(new Uint8Array(await res.arrayBuffer()));

@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { OFFLINE } from "./Offline";
 import { TokenPayload, TokenPayloadSchema } from "@openfront/shared/ApiSchemas";
 import { base64urlToUuid } from "@openfront/shared/Base64";
@@ -153,7 +154,7 @@ async function discordCodeLogin(
   codeVerifier: string,
 ): Promise<void> {
   try {
-    const response = await fetch(`${getApiBase()}/auth/discord`, {
+    const response = await netFetch(`${getApiBase()}/auth/discord`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code, codeVerifier }),
@@ -227,7 +228,7 @@ async function androidGoogleIdToken(): Promise<string | null> {
 
 async function googleIdTokenLogin(idToken: string): Promise<void> {
   try {
-    const response = await fetch(`${getApiBase()}/auth/google`, {
+    const response = await netFetch(`${getApiBase()}/auth/google`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ idToken }),
@@ -319,7 +320,7 @@ export async function linkGoogle(): Promise<boolean> {
   }
   const redirectUri = encodeURIComponent(window.location.href);
   try {
-    const response = await fetch(
+    const response = await netFetch(
       `${getApiBase()}/auth/link/google?redirect_uri=${redirectUri}`,
       {
         headers: { Authorization: authHeader },
@@ -345,7 +346,7 @@ async function linkGoogleIdToken(
   idToken: string,
 ): Promise<void> {
   try {
-    const response = await fetch(`${getApiBase()}/auth/google/link`, {
+    const response = await netFetch(`${getApiBase()}/auth/google/link`, {
       method: "POST",
       headers: {
         Authorization: authHeader,
@@ -396,7 +397,7 @@ export async function linkSteam(): Promise<boolean> {
   if (authHeader === "") return false;
   const redirectUri = encodeURIComponent(window.location.href);
   try {
-    const response = await fetch(
+    const response = await netFetch(
       `${getApiBase()}/auth/link/steam?redirect_uri=${redirectUri}`,
       {
         headers: { Authorization: authHeader },
@@ -428,7 +429,7 @@ export type TokenLoginResult =
 export async function tempTokenLogin(token: string): Promise<TokenLoginResult> {
   let response: Response;
   try {
-    response = await fetch(
+    response = await netFetch(
       `${getApiBase()}/auth/login/token?login-token=${token}`,
       {
         credentials: "include",
@@ -493,7 +494,7 @@ export function peekAuthHeader(): string {
 export async function logOut(allSessions: boolean = false): Promise<boolean> {
   const replacements = __sessionReplacements;
   try {
-    const response = await fetch(
+    const response = await netFetch(
       getApiBase() + (allSessions ? "/auth/revoke" : "/auth/logout"),
       {
         method: "POST",
@@ -819,7 +820,7 @@ async function doRefreshJwt(): Promise<void> {
     // stops the client joining anything at all. An abort lands in the catch
     // below, which already treats an unreachable server as "clear the jwt" —
     // the same outcome, now reached in bounded time.
-    const response = await fetch(getApiBase() + "/auth/refresh", {
+    const response = await netFetch(getApiBase() + "/auth/refresh", {
       method: "POST",
       credentials: "include",
       signal: AbortSignal.timeout(10_000),
@@ -905,7 +906,7 @@ async function doPortalLogin(
     console.log(`Logging in with ${portal}`);
     // Bounded like doSteamLogin: userAuth() awaits this exchange, so a
     // response that never settles would stall every authenticated call.
-    const response = await fetch(`${getApiBase()}/auth/${portal}`, {
+    const response = await netFetch(`${getApiBase()}/auth/${portal}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token }),
@@ -944,7 +945,7 @@ async function doSteamLogin(ticket: string): Promise<void> {
     // An abort throws, which the catch below already maps to "network", so
     // this also means the initial sign-in can no longer hang at "unknown".
     // 10s is generous headroom over a healthy web-api round trip (~1.3s).
-    const response = await fetch(getApiBase() + "/auth/steam", {
+    const response = await netFetch(getApiBase() + "/auth/steam", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ticket }),
@@ -1059,7 +1060,7 @@ export async function retrySteamSignIn(): Promise<UserAuth> {
 export async function sendMagicLink(email: string): Promise<boolean> {
   try {
     const apiBase = getApiBase();
-    const response = await fetch(`${apiBase}/auth/magic-link`, {
+    const response = await netFetch(`${apiBase}/auth/magic-link`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

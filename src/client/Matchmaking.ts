@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { UserMeResponse } from "@openfront/shared/ApiSchemas";
 import {
   CloseCode,
@@ -693,7 +694,7 @@ export class MatchmakingModal extends BaseModal {
       }
       const url = `${ClientEnv.gameHttpBase(targetGameId)}/${ClientEnv.gameWorkerPath(targetGameId)}/api/game/${targetGameId}/exists`;
 
-      const response = await fetch(url, {
+      const response = await netFetch(url, {
         method: "GET",
         headers: { "Content-Type": "application/json" },
         signal: abort.signal,

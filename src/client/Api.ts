@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { OFFLINE } from "./Offline";
 import type {
   NewsItem,
@@ -97,7 +98,7 @@ export async function fetchPlayerById(
 
     const url = `${getApiBase()}/player/${encodeURIComponent(playerId)}`;
 
-    const res = await fetch(url, {
+    const res = await netFetch(url, {
       headers: {
         Accept: "application/json",
         Authorization: `Bearer ${jwt}`,
@@ -135,7 +136,7 @@ export async function fetchPublicPlayerProfile(
   try {
     const url = `${getApiBase()}/public/player/${encodeURIComponent(publicId)}`;
 
-    const res = await fetch(url, {
+    const res = await netFetch(url, {
       headers: { Accept: "application/json" },
     });
 
@@ -185,7 +186,7 @@ export async function fetchPublicPlayerGames(
     if (opts.type) url.searchParams.set("type", opts.type);
     if (opts.cursor) url.searchParams.set("cursor", opts.cursor);
 
-    const res = await fetch(url.toString(), {
+    const res = await netFetch(url.toString(), {
       headers: { Accept: "application/json" },
     });
     if (!res.ok) {
@@ -265,7 +266,7 @@ async function requestUserMe(onSub?: (sub: string) => void): Promise<{
     // the session — cosmetics, store, inventory, the multiplayer join path —
     // awaits that same promise. An abort lands in the catch below, which
     // returns false, the same answer a signed-out player already gets.
-    const response = await fetch(getApiBase() + "/users/@me", {
+    const response = await netFetch(getApiBase() + "/users/@me", {
       headers: {
         authorization: `Bearer ${jwt}`,
       },
@@ -424,7 +425,7 @@ export type DeleteAccountResult =
 // again during the 24 hours works but does not cancel the deletion.
 export async function deleteAccount(): Promise<DeleteAccountResult> {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me`, {
+    const response = await netFetch(`${getApiBase()}/users/@me`, {
       method: "DELETE",
       credentials: "include",
     });
@@ -465,7 +466,7 @@ export async function setMarketingConsent(
   consented: boolean,
 ): Promise<boolean> {
   try {
-    const response = await fetch(`${getApiBase()}/marketing/consent`, {
+    const response = await netFetch(`${getApiBase()}/marketing/consent`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -511,7 +512,7 @@ async function putVisibility(
   hidden: boolean,
 ): Promise<SetVisibilityResult> {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me/${setting}`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/${setting}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -585,7 +586,7 @@ export async function createIdentityToken(
   audience: string,
 ): Promise<IdentityTokenResult> {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me/identity_token`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/identity_token`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -648,7 +649,7 @@ export async function updateUsername(
   opts: { acceptSuffixed?: boolean } = {},
 ): Promise<UpdateUsernameResult> {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me/username`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/username`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -723,7 +724,7 @@ export async function getCreatorByCode(
   code: string,
 ): Promise<{ code: string; displayName: string } | null> {
   try {
-    const response = await fetch(
+    const response = await netFetch(
       `${getApiBase()}/creators/code/${encodeURIComponent(code)}`,
       { headers: { Accept: "application/json" } },
     );
@@ -797,7 +798,7 @@ export async function setCreatorCode(
   code: string,
 ): Promise<SetCreatorCodeResult> {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me/creator`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/creator`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -864,7 +865,7 @@ export type ClearCreatorCodeResult =
 // /users/@me on success so the cleared binding shows up on the next read.
 export async function clearCreatorCode(): Promise<ClearCreatorCodeResult> {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me/creator`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/creator`, {
       method: "DELETE",
       headers: {
         Authorization: await getAuthHeader(),
@@ -900,7 +901,7 @@ export async function getMyTribeNames(): Promise<
   GetMyTribeNamesResponse | false
 > {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me/tribe_names`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/tribe_names`, {
       headers: {
         Authorization: await getAuthHeader(),
       },
@@ -1164,7 +1165,7 @@ export async function purchaseTribeName(
   name: string,
 ): Promise<PurchaseTribeNameResult> {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me/tribe_names`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/tribe_names`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1260,7 +1261,7 @@ export async function boostTribeName(
   idempotencyKey: string,
 ): Promise<BoostTribeNameResult> {
   try {
-    const response = await fetch(
+    const response = await netFetch(
       `${getApiBase()}/users/@me/tribe_names/${encodeURIComponent(id)}/boosts`,
       {
         method: "POST",
@@ -1338,7 +1339,7 @@ export async function fetchTribeStats(
   name: string,
 ): Promise<TribeStatsResponse | false> {
   try {
-    const res = await fetch(
+    const res = await netFetch(
       `${getApiBase()}/public/tribe/${encodeURIComponent(name)}`,
       { headers: { Accept: "application/json" } },
     );
@@ -1449,7 +1450,7 @@ export async function purchaseWithCurrency(
     // can refresh the JWT, and the refresh can pick up another tab's sign-in.
     const authorization = await getAuthHeader();
     if (!stillWanted()) return { ok: false, code: "cancelled" };
-    const response = await fetch(`${getApiBase()}/shop/purchase`, {
+    const response = await netFetch(`${getApiBase()}/shop/purchase`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1531,7 +1532,7 @@ export async function fetchColourSetOffers(): Promise<
   ColourSetOffer[] | false
 > {
   try {
-    const response = await fetch(`${getApiBase()}/shop/colour-set-offers`, {
+    const response = await netFetch(`${getApiBase()}/shop/colour-set-offers`, {
       headers: { Authorization: await getAuthHeader() },
       signal: AbortSignal.timeout(COLOUR_SET_OFFERS_TIMEOUT_MS),
     });
@@ -1588,7 +1589,7 @@ export async function purchaseColourSet(
   try {
     const authorization = await getAuthHeader();
     if (!stillWanted()) return { ok: false, code: "cancelled" };
-    const response = await fetch(`${getApiBase()}/shop/purchase/colour-set`, {
+    const response = await netFetch(`${getApiBase()}/shop/purchase/colour-set`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1693,7 +1694,7 @@ export async function purchaseCosmeticPack(
   priceCheck?: PurchasePriceCheck,
 ): Promise<PurchaseCosmeticPackResult> {
   try {
-    const response = await fetch(`${getApiBase()}/shop/purchase/pack`, {
+    const response = await netFetch(`${getApiBase()}/shop/purchase/pack`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1775,7 +1776,7 @@ export async function claimReward(
   rewardId: string,
 ): Promise<ClaimRewardResponse | "not_found" | { held: string } | false> {
   try {
-    const response = await fetch(
+    const response = await netFetch(
       `${getApiBase()}/rewards/${encodeURIComponent(rewardId)}/claim`,
       {
         method: "POST",
@@ -1821,7 +1822,7 @@ export async function claimAllRewards(): Promise<
   ClaimAllRewardsResponse | false
 > {
   try {
-    const response = await fetch(`${getApiBase()}/rewards/claim-all`, {
+    const response = await netFetch(`${getApiBase()}/rewards/claim-all`, {
       method: "POST",
       headers: {
         Authorization: await getAuthHeader(),
@@ -1997,7 +1998,7 @@ export async function createPaymentsCheckout(
   request: PaymentsCheckoutRequest,
 ): Promise<PaymentsCheckoutResult> {
   try {
-    const response = await fetch(`${getApiBase()}/payments/checkout`, {
+    const response = await netFetch(`${getApiBase()}/payments/checkout`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -2171,7 +2172,7 @@ export async function finalizeSteamOrder(
   orderId: string,
 ): Promise<FinalizeSteamOrderResult> {
   try {
-    const response = await fetch(`${getApiBase()}/payments/steam/finalize`, {
+    const response = await netFetch(`${getApiBase()}/payments/steam/finalize`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -2233,7 +2234,7 @@ export async function finalizeGooglePurchase(
   purchaseToken: string,
 ): Promise<FinalizeGooglePurchaseResult> {
   try {
-    const response = await fetch(`${getApiBase()}/payments/google/finalize`, {
+    const response = await netFetch(`${getApiBase()}/payments/google/finalize`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -2285,7 +2286,7 @@ export async function finalizeGooglePurchase(
 
 export async function cancelSubscription(): Promise<boolean> {
   try {
-    const response = await fetch(`${getApiBase()}/subscriptions/@me/cancel`, {
+    const response = await netFetch(`${getApiBase()}/subscriptions/@me/cancel`, {
       method: "POST",
       headers: {
         Authorization: await getAuthHeader(),
@@ -2312,7 +2313,7 @@ export async function cancelSubscription(): Promise<boolean> {
 
 export async function markNoticeSeen(notice: string): Promise<boolean> {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me/notices`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/notices`, {
       method: "POST",
       headers: {
         Authorization: await getAuthHeader(),
@@ -2337,7 +2338,7 @@ export async function markNoticeSeen(notice: string): Promise<boolean> {
 
 export async function markMessageSeen(kind: string): Promise<boolean> {
   try {
-    const response = await fetch(`${getApiBase()}/users/@me/messages/seen`, {
+    const response = await netFetch(`${getApiBase()}/users/@me/messages/seen`, {
       method: "POST",
       headers: {
         Authorization: await getAuthHeader(),
@@ -2364,7 +2365,7 @@ export async function changeSubscriptionTier(
   tierName: string,
 ): Promise<boolean | "rate_limited" | "steam_licence_required"> {
   try {
-    const response = await fetch(
+    const response = await netFetch(
       `${getApiBase()}/subscriptions/@me/change-tier`,
       {
         method: "POST",
@@ -2406,7 +2407,7 @@ export async function changeSubscriptionTier(
 
 export async function openSubscriptionPortal(): Promise<string | false> {
   try {
-    const response = await fetch(`${getApiBase()}/subscriptions/@me/portal`, {
+    const response = await netFetch(`${getApiBase()}/subscriptions/@me/portal`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -2443,7 +2444,7 @@ export async function openSubscriptionPortal(): Promise<string | false> {
 export async function fetchLobbyListed(gameID: string): Promise<boolean> {
   try {
     await ensureServerList();
-    const res = await fetch(
+    const res = await netFetch(
       `${ClientEnv.gameHttpBase(gameID)}/${ClientEnv.gameWorkerPath(gameID)}/api/game/${gameID}`,
       { headers: { Accept: "application/json" } },
     );
@@ -2469,7 +2470,7 @@ export async function setLobbyListed(
   try {
     await ensureServerList();
     const token = await getPlayToken();
-    const response = await fetch(
+    const response = await netFetch(
       `${ClientEnv.gameHttpBase(gameID)}/${ClientEnv.gameWorkerPath(gameID)}/api/game/${gameID}/listing`,
       {
         method: "POST",
@@ -2504,7 +2505,7 @@ export async function queueLobby(
   try {
     await ensureServerList();
     const token = await getPlayToken();
-    const response = await fetch(
+    const response = await netFetch(
       `${ClientEnv.gameHttpBase(gameID)}/${ClientEnv.gameWorkerPath(gameID)}/api/game/${gameID}/queue`,
       {
         method: "POST",
@@ -2531,7 +2532,7 @@ export async function boostLobby(
   try {
     await ensureServerList();
     const token = await getPlayToken();
-    const response = await fetch(
+    const response = await netFetch(
       `${ClientEnv.gameHttpBase(gameID)}/${ClientEnv.gameWorkerPath(gameID)}/api/game/${gameID}/boost`,
       {
         method: "POST",
@@ -2587,7 +2588,7 @@ export async function createLobby(): Promise<{
   // persistentID should never be exposed to other clients
   const token = await getPlayToken();
   try {
-    const response = await fetch(
+    const response = await netFetch(
       `${ClientEnv.serverHttpBase()}/api/create_game`,
       {
         method: "POST",
@@ -2631,7 +2632,7 @@ export async function createNextLobby(
   // new somewhere.
   await ensureServerList();
   const token = await getPlayToken();
-  const response = await fetch(
+  const response = await netFetch(
     `${ClientEnv.gameHttpBase(previousGameID)}/${ClientEnv.gameWorkerPath(previousGameID)}/api/create_game?previous=${previousGameID}`,
     {
       method: "POST",
@@ -2659,7 +2660,7 @@ export async function fetchGameById(
 ): Promise<AnalyticsRecord | false> {
   try {
     const url = `${getApiBase()}/game/${encodeURIComponent(gameId)}`;
-    const res = await fetch(url, {
+    const res = await netFetch(url, {
       headers: {
         Accept: "application/json",
       },
@@ -2716,7 +2717,7 @@ export type CasualHours = z.infer<typeof CasualHoursSchema>;
 
 export async function fetchCasualHours(): Promise<CasualHours | null> {
   try {
-    const res = await fetch(`${getApiBase()}/matchmaking/hours`, {
+    const res = await netFetch(`${getApiBase()}/matchmaking/hours`, {
       headers: { Accept: "application/json" },
     });
     if (!res.ok) return null;
@@ -2739,7 +2740,7 @@ export async function fetchSeasonStandings(
   try {
     const url = new URL(`${getApiBase()}/leaderboard/ranked/season/${season}`);
     url.searchParams.set("ladder", ladder);
-    const res = await fetch(url.toString(), {
+    const res = await netFetch(url.toString(), {
       headers: { Accept: "application/json" },
     });
     // 404 until the season is frozen: no standings yet, not a failure.
@@ -2761,7 +2762,7 @@ export async function fetchCurrentSeason(): Promise<{
   endDate: string | null;
 } | null> {
   try {
-    const res = await fetch(`${getApiBase()}/public/ffa-rating/seasons`, {
+    const res = await netFetch(`${getApiBase()}/public/ffa-rating/seasons`, {
       headers: { Accept: "application/json" },
     });
     if (!res.ok) return null;
@@ -2794,7 +2795,7 @@ export async function fetchPlayerLeaderboard(
   try {
     const url = new URL(`${getApiBase()}/leaderboard/ranked`);
     url.searchParams.set("page", String(page));
-    const res = await fetch(url.toString(), {
+    const res = await netFetch(url.toString(), {
       headers: { Accept: "application/json" },
     });
 
@@ -2839,7 +2840,7 @@ export async function fetchFfaRankLeaderboard(
       `${getApiBase()}/leaderboard/ranked/ffa/${encodeURIComponent(rank)}`,
     );
     url.searchParams.set("page", String(page));
-    const res = await fetch(url.toString(), {
+    const res = await netFetch(url.toString(), {
       headers: { Accept: "application/json" },
     });
 
@@ -2881,7 +2882,7 @@ export async function fetchFfaAllRanksLeaderboard(
   try {
     const url = new URL(`${getApiBase()}/leaderboard/ranked/ffa/all`);
     url.searchParams.set("page", String(page));
-    const res = await fetch(url.toString(), {
+    const res = await netFetch(url.toString(), {
       headers: { Accept: "application/json" },
     });
     if (!res.ok) {
@@ -2907,7 +2908,7 @@ export async function fetchFfaRankPosition(): Promise<{
   globalPosition: number | null;
 } | null> {
   try {
-    const res = await fetch(`${getApiBase()}/users/@me/ffa_rank_position`, {
+    const res = await netFetch(`${getApiBase()}/users/@me/ffa_rank_position`, {
       headers: {
         Accept: "application/json",
         Authorization: await getAuthHeader(),
@@ -2934,7 +2935,7 @@ async function fetchTribeLeaderboardPage(
   try {
     const url = new URL(`${getApiBase()}/leaderboard/tribes`);
     url.searchParams.set("page", String(page));
-    const res = await fetch(url.toString(), {
+    const res = await netFetch(url.toString(), {
       headers: { Accept: "application/json" },
     });
 
@@ -2983,7 +2984,7 @@ export async function fetchTribeLeaderboard(): Promise<
 
 export async function getNews(): Promise<NewsItem[]> {
   try {
-    const res = await fetch(`${getApiBase()}/news.json`, {
+    const res = await netFetch(`${getApiBase()}/news.json`, {
       headers: { Accept: "application/json" },
     });
     if (res.status !== 200) {
@@ -3013,7 +3014,7 @@ async function getServedConfig<T>(
   fallback: unknown,
 ): Promise<T> {
   try {
-    const res = await fetch(`${getApiBase()}/${name}`, {
+    const res = await netFetch(`${getApiBase()}/${name}`, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(10_000),
     });

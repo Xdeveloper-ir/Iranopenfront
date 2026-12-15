@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import {
   type GameXpResponse,
   GameXpResponseSchema,
@@ -46,7 +47,7 @@ export async function fetchMyGameXp(
   try {
     const authorization = await getAuthHeader();
     if (authorization === "") return { status: "unavailable" };
-    const res = await fetch(
+    const res = await netFetch(
       `${getApiBase()}/users/@me/xp/${encodeURIComponent(gameId)}`,
       {
         headers: { Accept: "application/json", Authorization: authorization },
@@ -153,7 +154,7 @@ export async function fetchPublicPlayerProgress(
   publicId: string,
 ): Promise<PublicProgress | false> {
   try {
-    const res = await fetch(
+    const res = await netFetch(
       `${getApiBase()}/public/player/${encodeURIComponent(publicId)}/progress`,
       {
         headers: { Accept: "application/json" },
@@ -201,7 +202,7 @@ export async function prestigeMe(
   try {
     const authorization = await getAuthHeader();
     if (authorization === "") return { ok: false, reason: "signed_out" };
-    const res = await fetch(`${getApiBase()}/users/@me/prestige`, {
+    const res = await netFetch(`${getApiBase()}/users/@me/prestige`, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -251,7 +252,7 @@ export function fetchProgressionConfig(): Promise<ProgressionConfig | false> {
   }
   const request = (async (): Promise<ProgressionConfig | false> => {
     try {
-      const res = await fetch(`${getApiBase()}/public/progression/config`, {
+      const res = await netFetch(`${getApiBase()}/public/progression/config`, {
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(10_000),
       });

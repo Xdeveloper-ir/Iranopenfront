@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { NEMESIS_MIN_ELIMINATIONS } from "@openfront/shared/PlayerCardSchemas";
 import { z } from "zod";
 import { getApiBase } from "./ApiBase";
@@ -20,7 +21,7 @@ export async function fetchNemesisCount(
   try {
     const authorization = await getAuthHeader();
     if (authorization === "") return null;
-    const response = await fetch(
+    const response = await netFetch(
       `${getApiBase()}/users/@me/nemesis/${encodeURIComponent(publicId)}`,
       { headers: { Authorization: authorization }, signal },
     );

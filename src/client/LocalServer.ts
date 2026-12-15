@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { OFFLINE } from "./Offline";
 import {
   AllPlayersStats,
@@ -382,7 +383,7 @@ export class LocalServer {
         replacer,
       );
       const compressedData = await compress(jsonString);
-      const response = await fetch(
+      const response = await netFetch(
         `${getApiBase()}/archive_singleplayer_game`,
         {
           method: "POST",

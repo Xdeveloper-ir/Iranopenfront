@@ -1,3 +1,4 @@
+import { netFetch } from "../Offline";
 /**
  * A published scenario's name and thumbnail, for the lobby cards and lists.
  * Kept apart from ScenariosApi so the homepage's Special card can name a
@@ -16,7 +17,7 @@ const SCENARIO_NAME_RETRY_MS = 30_000;
 
 async function fetchScenarioName(id: string): Promise<string | null> {
   try {
-    const res = await fetch(scenarioUrl(id));
+    const res = await netFetch(scenarioUrl(id));
     if (!res.ok) return null;
     const body = (await res.json()) as { name?: unknown } | null;
     return typeof body?.name === "string" ? body.name : null;

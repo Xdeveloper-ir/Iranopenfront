@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import type { UserMeResponse } from "@openfront/shared/ApiSchemas";
 import { responseHasLinkedIdentity } from "./AccountIdentity";
 import { getApiBase } from "./Api";
@@ -223,7 +224,7 @@ export async function fetchSteamLinkTicket(
   token: string,
 ): Promise<SteamLinkTicketResult> {
   try {
-    const response = await fetch(
+    const response = await netFetch(
       `${getApiBase()}/auth/steam/link_ticket/${encodeURIComponent(token)}`,
       { headers: { Accept: "application/json" } },
     );
@@ -383,7 +384,7 @@ async function postSteamLinkRedeem(
     const authHeader = await getAuthHeader();
     if (authHeader === "") return { ok: false, reason: "failed" };
 
-    const response = await fetch(`${getApiBase()}/auth/steam/link`, {
+    const response = await netFetch(`${getApiBase()}/auth/steam/link`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -491,7 +492,7 @@ export async function fetchSteamLinkConflict(): Promise<SteamLinkConflictLookup>
     const authHeader = await getAuthHeader();
     if (authHeader === "") return { ok: false, reason: "failed" };
 
-    const response = await fetch(`${getApiBase()}/auth/steam/link/conflict`, {
+    const response = await netFetch(`${getApiBase()}/auth/steam/link/conflict`, {
       headers: { Accept: "application/json", Authorization: authHeader },
     });
     // 404 is the ordinary "nothing pending", not an error worth logging: it is
@@ -562,7 +563,7 @@ export async function answerSteamLinkConflict(
     const authHeader = await getAuthHeader();
     if (authHeader === "") return { ok: false, reason: "failed" };
 
-    const response = await fetch(`${getApiBase()}/auth/steam/link/discard`, {
+    const response = await netFetch(`${getApiBase()}/auth/steam/link/discard`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

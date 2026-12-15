@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import { OFFLINE } from "./Offline";
 import type {
   StoreOpenSource,
@@ -88,7 +89,7 @@ export async function sendEvents(body: EventsBody): Promise<SendResult> {
     // Read the cached token synchronously: analytics never triggers a refresh,
     // and fetch must be issued in this tick so it survives pagehide.
     const auth = peekAuthHeader();
-    const response = await fetch(`${getApiBase()}/events`, {
+    const response = await netFetch(`${getApiBase()}/events`, {
       method: "POST",
       keepalive: true,
       headers: {

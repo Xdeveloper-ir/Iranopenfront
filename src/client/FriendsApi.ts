@@ -1,3 +1,4 @@
+import { netFetch } from "./Offline";
 import {
   type FriendRequestsResponse,
   FriendRequestsResponseSchema,
@@ -48,7 +49,7 @@ async function friendsFetch(
   path: string,
   options?: RequestInit,
 ): Promise<Response> {
-  return fetch(`${getApiBase()}${path}`, {
+  return netFetch(`${getApiBase()}${path}`, {
     ...options,
     headers: {
       Accept: "application/json",
@@ -90,7 +91,7 @@ export async function fetchFriends(
     const url = new URL(`${getApiBase()}/friends`);
     url.searchParams.set("page", String(page));
     url.searchParams.set("limit", String(limit));
-    const res = await fetch(url.toString(), {
+    const res = await netFetch(url.toString(), {
       headers: {
         Accept: "application/json",
         Authorization: await getAuthHeader(),
