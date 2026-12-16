@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import {
   CustomGameMap,
   Difficulty,
@@ -373,7 +374,7 @@ export class SinglePlayerModal extends BaseModal {
   };
 
   private renderNotLoggedInBanner(): TemplateResult {
-    if (gamePortal.isOnGamePortal()) {
+    if (OFFLINE || gamePortal.isOnGamePortal()) {
       return html``;
     }
     return html`<button

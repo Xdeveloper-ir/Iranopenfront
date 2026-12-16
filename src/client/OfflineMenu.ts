@@ -4,19 +4,20 @@ import { customElement, state } from "lit/decorators.js";
 import { OFFLINE } from "./Offline";
 import { RES_SCALE_KEY, resScale } from "./render/gl/utils/Dpr";
 import { UserSettings } from "./UserSettings";
+import { validateUsername } from "./validations/username";
 
 // Minesword Team — «آخرین مرز»: منوی اصلی فارسی + پنل تنظیمات (گرافیک چندسطحی، صدا، نمایش)
 
 type Level = { id: string; icon: string; name: string; desc: string; o: Record<string, unknown> };
 const LEVELS: Level[] = [
   { id: "low", icon: "🔋", name: "اقتصادی", desc: "برای تبلت و سیستم‌های ضعیف. بدون جلوه‌های ویژه و ظاهرهای اضافه؛ سریع‌ترین حالت.",
-    o: { passEnabled: { fx: false, fallout: false }, smallPlayerGlow: { strength: 0 }, cosmetics: { showFrom: "none" } } },
+    o: { classicBotColors: true, passEnabled: { fx: false, fallout: false }, smallPlayerGlow: { strength: 0 }, cosmetics: { showFrom: "none" } } },
   { id: "medium", icon: "⚖️", name: "متوسط", desc: "تعادل سرعت و زیبایی. جلوه‌های اصلی روشن، بدون غبار هسته‌ای.",
-    o: { passEnabled: { fx: true, fallout: false }, smallPlayerGlow: { strength: 0.4 }, cosmetics: { showFrom: "self" } } },
+    o: { classicBotColors: true, passEnabled: { fx: true, fallout: false }, smallPlayerGlow: { strength: 0.4 }, cosmetics: { showFrom: "self" } } },
   { id: "high", icon: "✨", name: "بالا", desc: "همه‌ی جلوه‌ها و درخشش قلمروها. پیشنهادی برای دستگاه‌های معمولی.",
-    o: { passEnabled: { fx: true, fallout: true }, smallPlayerGlow: { strength: 0.7 }, cosmetics: { showFrom: "everyone" } } },
+    o: { classicBotColors: true, passEnabled: { fx: true, fallout: true }, smallPlayerGlow: { strength: 0.7 }, cosmetics: { showFrom: "everyone" } } },
   { id: "ultra", icon: "🚀", name: "فوق‌العاده", desc: "بیشترین زیبایی و درخشش. فقط برای دستگاه‌های قوی.",
-    o: { passEnabled: { fx: true, fallout: true }, smallPlayerGlow: { strength: 1 }, cosmetics: { showFrom: "everyone" } } },
+    o: { classicBotColors: true, passEnabled: { fx: true, fallout: true }, smallPlayerGlow: { strength: 1 }, cosmetics: { showFrom: "everyone" } } },
 ];
 const LEVEL_KEY = "ui.graphicsLevel";
 const RES: [string, number, string][] = [["خیلی کم", 0.5, "۵۰٪ · سریع‌ترین"], ["کم", 0.75, "۷۵٪"], ["استاندارد", 1, "۱۰۰٪ · پیشنهادی"], ["بالا", 1.5, "۱۵۰٪ · واضح‌تر"]];
@@ -31,6 +32,7 @@ export class OfflineMenu extends LitElement {
   @state() private panel: "" | "settings" | "about" = "";
   @state() private tick = 0;
   @state() private fps = 0;
+  @state() private nameErr = "";
   private fpsRaf = 0;
   private mo?: MutationObserver;
   private us = new UserSettings();
@@ -96,6 +98,8 @@ export class OfflineMenu extends LitElement {
     .seg button.on { background: #ffc21a; color: #3b2400; border-color: #fff1a8; font-weight: 800; }
     .card { padding: 4px 18px 20px; line-height: 2; font-size: 14px; }
     .fpsb { position: fixed; top: 8px; left: 8px; z-index: 30002; pointer-events: none; font: 700 13px/1 monospace; color: #7dff9a; background: #000a; border: 1px solid #1f6a35; border-radius: 8px; padding: 5px 9px; direction: ltr; }
+    .name { flex: 1; font: inherit; font-size: 15px; color: #fff; background: #0a1a36; border: 1px solid #2f6fc8; border-radius: 10px; padding: 9px 12px; direction: rtl; outline: none; }
+    .name:focus { border-color: #ffc21a; }
     .small { color: #8fb6e0; font-size: 12px; }
     .link { font: inherit; width: 100%; cursor: pointer; color: #eaf4ff; background: #14335f; border: 1px dashed #2f6fc8; border-radius: 12px; padding: 11px; font-size: 14px; }
     .link:hover { border-style: solid; }
@@ -111,6 +115,7 @@ export class OfflineMenu extends LitElement {
       this.visible = !/\b(page-open|in-game)\b/.test(c) && !this.original;
     };
     sync();
+    try { if (!localStorage.getItem(LEVEL_KEY)) this.setLevel(LEVELS[2]); } catch { /* ignore */ }
     if (this.fpsOn()) this.startFps();
     this.mo = new MutationObserver(sync);
     this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
@@ -144,6 +149,23 @@ export class OfflineMenu extends LitElement {
     this.refresh();
   }
 
+  private playerName(): string {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const el = document.querySelector("username-input") as any;
+    try { const v = el?.getUsername?.(); if (v) return String(v); } catch { /* ignore */ }
+    try { return localStorage.getItem("username") ?? ""; } catch { return ""; }
+  }
+  private setName(raw: string) {
+    const v = raw.replace(/[[\]]/g, "").trim();
+    const r = validateUsername(v);
+    this.nameErr = r.isValid ? "" : (r.error ?? "نام معتبر نیست");
+    if (!r.isValid) return;
+    try { localStorage.setItem("username", v); localStorage.setItem("usernameIsGenerated", "false"); } catch { /* ignore */ }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const el = document.querySelector("username-input") as any;
+    if (el) { el.baseUsername = v; el.usernameIsGenerated = false; try { el.validateAndStore?.(); } catch { /* ignore */ } }
+  }
+
   private go(modal: string) { location.hash = `#modal=${modal}`; }
   private refresh() { this.tick++; }
 
@@ -172,6 +194,10 @@ export class OfflineMenu extends LitElement {
       <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
         <div class="head"><h2>⚙️ تنظیمات</h2><button class="x" @click=${() => (this.panel = "")}>✕</button></div>
         <div class="body">
+          <div class="sec"><h3>👤 نام بازیکن</h3>
+            <div class="set"><input class="name" type="text" maxlength="27" placeholder="نام خود را بنویسید" .value=${this.playerName()} @input=${(e: Event) => this.setName((e.target as HTMLInputElement).value)} /></div>
+            ${this.nameErr ? html`<div class="small" style="color:#ff8a8a;margin-top:6px">${this.nameErr}</div>` : nothing}
+          </div>
           <div class="sec"><h3>🎨 کیفیت گرافیک</h3>
             <div class="levels">${LEVELS.map((l) => html`<button class="lv ${lv === l.id ? "on" : ""}" @click=${() => this.setLevel(l)}><b>${l.icon} ${l.name}</b><span>${l.desc}</span></button>`)}</div>
           </div>
