@@ -1,4 +1,4 @@
-import { netFetch } from "./Offline";
+import { OFFLINE, netFetch } from "./Offline";
 import {
   type SavedGame,
   SavedGameSchema,
@@ -24,6 +24,76 @@ export type SavedGameError =
   | "rejected"
   | "not_found"
   | "request_failed";
+
+
+// ---- ذخیره‌ی محلی (نسخه‌ی آفلاین): بازی‌ها روی همین دستگاه در IndexedDB نگه‌داری می‌شوند ----
+const LOCAL_DB = "akharinmarz-saves";
+const LOCAL_LIMIT = 30;
+export const AUTOSAVE_PREFIX = "ذخیره‌ی خودکار";
+type LocalRow = SavedGame & { data: Uint8Array };
+function idb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(LOCAL_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("saves", { keyPath: "id" });
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function idbRun<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const req = fn(db.transaction("saves", mode).objectStore("saves"));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function localRows(): Promise<LocalRow[]> {
+  const all = (await idbRun("readonly", (s) => s.getAll())) as LocalRow[];
+  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+function stripData(r: LocalRow): SavedGame {
+  const { data: _data, ...meta } = r;
+  void _data;
+  return meta;
+}
+async function localList(): Promise<SavedGame[] | false> {
+  try { return (await localRows()).map(stripData); } catch { return false; }
+}
+async function localUpload(snapshot: Uint8Array, meta: { name: string; map: string; tick: number }): Promise<SavedGame | SavedGameError> {
+  try {
+    const rows = await localRows();
+    const isAuto = meta.name.startsWith(AUTOSAVE_PREFIX);
+    // ذخیره‌ی خودکار همیشه جای قبلی خودش را می‌گیرد
+    if (isAuto) {
+      for (const r of rows.filter((x) => x.name.startsWith(AUTOSAVE_PREFIX))) await idbRun("readwrite", (s) => s.delete(r.id));
+    } else if (rows.filter((x) => !x.name.startsWith(AUTOSAVE_PREFIX)).length >= LOCAL_LIMIT) {
+      return "limit";
+    }
+    const data = await gzip(snapshot);
+    const row: LocalRow = { id: crypto.randomUUID(), name: meta.name, map: meta.map, tick: meta.tick, sizeBytes: data.byteLength, public: false, createdAt: new Date().toISOString(), data };
+    await idbRun("readwrite", (s) => s.put(row));
+    return stripData(row);
+  } catch (e) { console.warn("local save failed", e); return "request_failed"; }
+}
+async function localUpdate(id: string, update: { name?: string; public?: boolean }): Promise<SavedGame | SavedGameError> {
+  try {
+    const row = (await idbRun("readonly", (s) => s.get(id))) as LocalRow | undefined;
+    if (!row) return "not_found";
+    if (update.name !== undefined) row.name = update.name;
+    await idbRun("readwrite", (s) => s.put(row));
+    return stripData(row);
+  } catch { return "request_failed"; }
+}
+async function localDelete(id: string): Promise<true | SavedGameError> {
+  try { await idbRun("readwrite", (s) => s.delete(id)); return true; } catch { return "request_failed"; }
+}
+async function localDownload(id: string): Promise<Uint8Array | SavedGameError> {
+  try {
+    const row = (await idbRun("readonly", (s) => s.get(id))) as LocalRow | undefined;
+    if (!row) return "not_found";
+    return await gunzip(row.data);
+  } catch { return "request_failed"; }
+}
 
 async function authedFetch(path: string, init?: RequestInit) {
   return netFetch(`${getApiBase()}${path}`, {
@@ -56,6 +126,7 @@ async function parseSavedGame(
 }
 
 export async function listSavedGames(): Promise<SavedGame[] | false> {
+  if (OFFLINE) return localList();
   try {
     const res = await authedFetch("/users/@me/saved_games");
     if (!res.ok) return false;
@@ -76,6 +147,7 @@ export async function uploadSavedGame(
   snapshot: Uint8Array,
   meta: { name: string; map: string; tick: number },
 ): Promise<SavedGame | SavedGameError> {
+  if (OFFLINE) return localUpload(snapshot, meta);
   try {
     const params = new URLSearchParams({
       name: meta.name,
@@ -100,6 +172,7 @@ export async function updateSavedGame(
   id: string,
   update: { name?: string; public?: boolean },
 ): Promise<SavedGame | SavedGameError> {
+  if (OFFLINE) return localUpdate(id, update);
   try {
     const res = await authedFetch(
       `/users/@me/saved_games/${encodeURIComponent(id)}`,
@@ -119,6 +192,7 @@ export async function updateSavedGame(
 export async function deleteSavedGame(
   id: string,
 ): Promise<true | SavedGameError> {
+  if (OFFLINE) return localDelete(id);
   try {
     const res = await authedFetch(
       `/users/@me/saved_games/${encodeURIComponent(id)}`,
@@ -135,6 +209,7 @@ export async function deleteSavedGame(
 export async function fetchSharedSavedGame(
   id: string,
 ): Promise<SavedGame | SavedGameError> {
+  if (OFFLINE) return "not_found";
   try {
     const res = await netFetch(
       `${getApiBase()}/public/saved_games/${encodeURIComponent(id)}`,
@@ -154,6 +229,7 @@ export async function downloadSavedGame(
   id: string,
   shared: boolean,
 ): Promise<Uint8Array | SavedGameError> {
+  if (OFFLINE) return shared ? "not_found" : localDownload(id);
   try {
     const path = shared
       ? `/public/saved_games/${encodeURIComponent(id)}/data`

@@ -1,3 +1,4 @@
+import { recordLocalGame } from "./LocalStats";
 import { netFetch } from "./Offline";
 import { OFFLINE } from "./Offline";
 import {
@@ -360,7 +361,8 @@ export class LocalServer {
       return;
     }
 
-    void this.archiveGame(result.data, unloading);
+    if (OFFLINE) recordLocalGame(record, this.clientID);
+      void this.archiveGame(result.data, unloading);
   }
 
   private async archiveGame(

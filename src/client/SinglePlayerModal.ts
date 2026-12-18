@@ -604,7 +604,7 @@ export class SinglePlayerModal extends BaseModal {
         >
           <saved-games-panel
             class="block mb-6"
-            .signedIn=${responseHasLinkedIdentity(this.userMeResponse)}
+            .signedIn=${OFFLINE || responseHasLinkedIdentity(this.userMeResponse)}
             .sharedId=${this.sharedSaveId}
             .busy=${this.starting}
             @load-saved-game=${this.handleLoadSavedGame}

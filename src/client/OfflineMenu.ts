@@ -2,6 +2,8 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { OFFLINE } from "./Offline";
+import { ACHIEVEMENTS, clearResults, fmtDuration, loadResults, summarize } from "./LocalStats";
+import "./mapeditor/MapEditor";
 import { RES_SCALE_KEY, resScale } from "./render/gl/utils/Dpr";
 import { UserSettings } from "./UserSettings";
 import { validateUsername } from "./validations/username";
@@ -29,10 +31,11 @@ export class OfflineMenu extends LitElement {
   @state() private visible = true;
   @state() private inGame = false;
   @state() private original = false;
-  @state() private panel: "" | "settings" | "about" = "";
+  @state() private panel: "" | "settings" | "about" | "stats" = "";
   @state() private tick = 0;
   @state() private fps = 0;
   @state() private nameErr = "";
+  @state() private editorOpen = false;
   private fpsRaf = 0;
   private mo?: MutationObserver;
   private us = new UserSettings();
@@ -100,6 +103,16 @@ export class OfflineMenu extends LitElement {
     .fpsb { position: fixed; top: 8px; left: 8px; z-index: 30002; pointer-events: none; font: 700 13px/1 monospace; color: #7dff9a; background: #000a; border: 1px solid #1f6a35; border-radius: 8px; padding: 5px 9px; direction: ltr; }
     .name { flex: 1; font: inherit; font-size: 15px; color: #fff; background: #0a1a36; border: 1px solid #2f6fc8; border-radius: 10px; padding: 9px 12px; direction: rtl; outline: none; }
     .name:focus { border-color: #ffc21a; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+    .st { background: #0e2447; border: 1px solid #1d3f73; border-radius: 12px; padding: 10px; text-align: center; }
+    .st b { display: block; font-size: 22px; color: #ffd84a; }
+    .st span { font-size: 11px; color: #9fc4ee; }
+    .ach { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 9px; }
+    .a { display: flex; gap: 10px; align-items: center; background: #0e2447; border: 1px solid #1d3f73; border-radius: 12px; padding: 9px; opacity: .6; }
+    .a.ok { opacity: 1; border-color: #ffc21a; background: linear-gradient(180deg, #2a2a12, #1a1a0c); }
+    .ai { font-size: 28px; filter: grayscale(1); } .a.ok .ai { filter: none; }
+    .at { flex: 1; min-width: 0; } .at b { display: block; font-size: 14px; } .at span { font-size: 11px; color: #9fc4ee; }
+    .pb { height: 5px; background: #12263d; border-radius: 4px; margin-top: 5px; overflow: hidden; } .pb i { display: block; height: 100%; background: #ffc21a; }
     .small { color: #8fb6e0; font-size: 12px; }
     .link { font: inherit; width: 100%; cursor: pointer; color: #eaf4ff; background: #14335f; border: 1px dashed #2f6fc8; border-radius: 12px; padding: 11px; font-size: 14px; }
     .link:hover { border-style: solid; }
@@ -228,6 +241,37 @@ export class OfflineMenu extends LitElement {
       </div></div>`;
   }
 
+  private stats() {
+    const r = loadResults();
+    const sm = summarize(r);
+    const fa = (n: number | string) => String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d]);
+    const done = ACHIEVEMENTS.filter((a) => a.value(r, sm) >= a.goal).length;
+    const last = r.slice(-6).reverse();
+    return html`<div class="modal" @click=${() => (this.panel = "")}>
+      <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
+        <div class="head"><h2>📊 آمار و موفقیت‌ها</h2><button class="x" @click=${() => (this.panel = "")}>✕</button></div>
+        <div class="body">
+          <div class="cards">
+            <div class="st"><b>${fa(sm.games)}</b><span>بازی</span></div>
+            <div class="st"><b>${fa(sm.wins)}</b><span>برد</span></div>
+            <div class="st"><b>${fa(sm.losses)}</b><span>باخت</span></div>
+            <div class="st"><b>${fa(sm.winRate)}٪</b><span>درصد برد</span></div>
+            <div class="st"><b>${fa(sm.bestStreak)}</b><span>بهترین برد پیاپی</span></div>
+            <div class="st"><b>${fa(sm.maps)}</b><span>مپ‌های بازی‌شده</span></div>
+          </div>
+          <div class="small">مجموع زمان بازی: ${fmtDuration(sm.totalSec)} · طولانی‌ترین بازی: ${fmtDuration(sm.longestSec)}</div>
+          <div class="sec"><h3>🏅 موفقیت‌ها (${fa(done)} از ${fa(ACHIEVEMENTS.length)})</h3>
+            <div class="ach">${ACHIEVEMENTS.map((a) => {
+              const v = Math.min(a.value(r, sm), a.goal), ok = v >= a.goal;
+              return html`<div class="a ${ok ? "ok" : ""}"><div class="ai">${a.icon}</div><div class="at"><b>${a.name}</b><span>${a.desc}</span><div class="pb"><i style="width:${(v / a.goal) * 100}%"></i></div></div></div>`;
+            })}</div>
+          </div>
+          ${last.length ? html`<div class="sec"><h3>🕘 آخرین بازی‌ها</h3>${last.map((g) => html`<div class="set"><span>${g.won ? "🏆" : "💀"} ${g.map}</span><span class="small">${fmtDuration(g.durationSec)}</span></div>`)}</div>` : html`<div class="small">هنوز بازی ثبت نشده. اولین بازی‌ات را انجام بده!</div>`}
+          <button class="link" @click=${() => { if (confirm("همه‌ی آمار پاک شود؟")) { clearResults(); this.refresh(); } }}>🗑️ پاک کردن آمار</button>
+        </div>
+      </div></div>`;
+  }
+
   private about() {
     return html`<div class="modal" @click=${() => (this.panel = "")}>
       <div class="sheet" @click=${(e: Event) => e.stopPropagation()}>
@@ -242,7 +286,7 @@ export class OfflineMenu extends LitElement {
   render() {
     void this.tick;
     const badge = this.fpsOn() ? html`<div class="fpsb">FPS ${this.fps}</div>` : nothing;
-    return html`${badge}${this.body_()}`;
+    return html`${badge}${this.body_()}<map-editor ?open=${this.editorOpen} @editor-close=${() => (this.editorOpen = false)}></map-editor>`;
   }
 
   private body_() {
@@ -259,6 +303,10 @@ export class OfflineMenu extends LitElement {
           <button class="btn" @click=${() => document.dispatchEvent(new CustomEvent("start-tutorial"))}>🎓 آموزش بازی</button>
           ${OFFLINE ? nothing : html`<button class="btn" @click=${() => document.documentElement.classList.add("show-original")}>🌐 بازی آنلاین (چندنفره)</button>`}
           <div class="row">
+            <button class="btn" @click=${() => (this.editorOpen = true)}>🗺️ نقشه‌ساز</button>
+            <button class="btn" @click=${() => (this.panel = "stats")}>📊 آمار و موفقیت‌ها</button>
+          </div>
+          <div class="row">
             <button class="btn" @click=${() => (this.panel = "settings")}>⚙️ تنظیمات</button>
             <button class="btn" @click=${() => this.go("help")}>❓ راهنما</button>
           </div>
@@ -269,7 +317,7 @@ export class OfflineMenu extends LitElement {
         </div>
         <div class="foot">نسخه ۱٫۰٫۰ · Minesword Team</div>
       </div>
-      ${this.panel === "settings" ? this.settings() : this.panel === "about" ? this.about() : nothing}
+      ${this.panel === "settings" ? this.settings() : this.panel === "about" ? this.about() : this.panel === "stats" ? this.stats() : nothing}
     </div>`;
   }
 }

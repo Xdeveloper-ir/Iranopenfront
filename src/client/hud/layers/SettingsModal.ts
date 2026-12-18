@@ -13,7 +13,12 @@ import {
   AlternateViewEvent,
   ToggleRenderDebugGuiEvent,
 } from "../../InputHandler";
-import { type SavedGameError, uploadSavedGame } from "../../SavedGamesApi";
+import { OFFLINE } from "../../Offline";
+import {
+  AUTOSAVE_PREFIX,
+  type SavedGameError,
+  uploadSavedGame,
+} from "../../SavedGamesApi";
 import { lastUserMeResponse } from "../../UserMeBroadcast";
 import type { UserSettingModal } from "../../UserSettingModal";
 import {
@@ -98,7 +103,28 @@ export class SettingsModal extends LitElement implements Controller {
   @state()
   private saveStatus: "saving" | "saved" | SavedGameError | null = null;
 
+  private autosaveTimer: ReturnType<typeof setInterval> | null = null;
+  private async autosave() {
+    const game = this.game;
+    if (!OFFLINE || game === null || !this.canSave() || this.saveStatus === "saving") return;
+    try {
+      const snapshot = await game.worker.snapshot(ClientEnv.gitCommit());
+      const map = game.config().gameConfig().gameMap;
+      await uploadSavedGame(snapshot, {
+        name: `${AUTOSAVE_PREFIX} · ${getMapName(map) ?? map}`,
+        map,
+        tick: game.ticks(),
+      });
+    } catch (err) {
+      console.warn("autosave failed", err);
+    }
+  }
+
   init() {
+    if (OFFLINE) {
+      if (this.autosaveTimer !== null) clearInterval(this.autosaveTimer);
+      this.autosaveTimer = setInterval(() => void this.autosave(), 3 * 60 * 1000);
+    }
     // The view can also be switched by the toggle-view key and the sidebar
     // button; keep this toggle in step.
     this.eventBus.on(AlternateViewEvent, (event) => {
@@ -272,7 +298,8 @@ export class SettingsModal extends LitElement implements Controller {
       game.config().gameConfig().tutorial !== true &&
       game.config().gameConfig().gameMap !== CustomGameMap &&
       !game.config().isReplay() &&
-      responseHasLinkedIdentity(lastUserMeResponse()?.response ?? false)
+      (OFFLINE ||
+        responseHasLinkedIdentity(lastUserMeResponse()?.response ?? false))
     );
   }
 
