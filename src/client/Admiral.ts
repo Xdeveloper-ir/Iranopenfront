@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 export interface AdmiralMeasureResult {
   /** True when the visitor has an adblocker active. */
   adblocking?: boolean;
@@ -52,6 +53,7 @@ let injected = false;
  * (its adblock popup fires autonomously once the payload runs).
  */
 export function loadAdmiral(): void {
+  if (OFFLINE) return;
   if (injected) return;
   injected = true;
 

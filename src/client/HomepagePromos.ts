@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import { LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
 import {
@@ -91,6 +92,7 @@ export class HomepagePromos extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    if (OFFLINE) return;
     trackAdCreatives();
     document.addEventListener("userMeResponse", this.onUserMeResponse);
     document.addEventListener("join-lobby", this.onJoinLobby);

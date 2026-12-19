@@ -1,3 +1,4 @@
+import { OFFLINE } from "../../Offline";
 import { GameType } from "@openfront/engine-api/game/GameTypes";
 import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import type {
@@ -824,7 +825,7 @@ export class WinModal extends LitElement implements Controller {
         <h3 class="mb-2 text-base font-bold text-white">
           ${translateText("win_modal.youtube_tutorial")}
         </h3>
-        <div class="relative aspect-video overflow-hidden rounded-sm bg-black">
+        <div class="relative aspect-video overflow-hidden rounded-sm bg-black ${OFFLINE ? "hidden" : ""}">
           ${
             Platform.isElectron
               ? html`<video
@@ -835,7 +836,7 @@ export class WinModal extends LitElement implements Controller {
                 ></video>`
               : html`<iframe
                   class="absolute inset-0 size-full"
-                  src="${this.isVisible ? TUTORIAL_VIDEO_URL : ""}"
+                  src="${this.isVisible && !OFFLINE ? TUTORIAL_VIDEO_URL : ""}"
                   title="YouTube video player"
                   frameborder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

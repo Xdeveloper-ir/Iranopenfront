@@ -1,3 +1,4 @@
+import { OFFLINE } from "./Offline";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { html } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
@@ -193,7 +194,7 @@ export class HelpModal extends BaseModal {
                   : html`<iframe
                       id="tutorial-video-iframe"
                       class="absolute top-0 left-0 w-full h-full"
-                      src="${this.isModalOpen ? TUTORIAL_VIDEO_URL : ""}"
+                      src="${this.isModalOpen && !OFFLINE ? TUTORIAL_VIDEO_URL : ""}"
                       title="${translateText(
                         "help_modal.video_tutorial_title",
                       )}"
